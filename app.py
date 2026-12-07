@@ -966,34 +966,7 @@ with aba_atendimento:
                         st.session_state["msg_sucesso"] = f"✅ Ficha de {dados_form['NOME DO ALUNO']} salva! Protocolo: {dados_form['Protocolo de Atendimento']}"
                         st.session_state["limpar_busca"] = True
                         st.rerun()
-        else:
-            st.warning("⚠️ Aluno não encontrado no banco de dados. Preencha a Ficha de Matrícula abaixo:")
-            turmas_existentes = sorted([
-                t for t in df["TURMA"].unique().tolist()
-                if str(t).strip() != "" and str(t).strip().upper() != "NÃO PACTUADO"
-            ])
-            dados_iniciais_novo = {
-                "NOME DO ALUNO": "" if busca_digitos else busca.upper(),
-                "CPF": formatar_cpf(busca) if busca_digitos else "",
-                "SITUAÇÃO": "CONFIRMADA",
-                "NO SIGEP": "PENDENTE"
-            }
-
-            with st.form("form_novo_aluno_ficha"):
-                dados_form = renderizar_formulario_ficha(
-                    dados_iniciais_novo, agora_br, hoje_br,
-                    is_novo=True, turmas_existentes=turmas_existentes
-                )
-                st.divider()
-                if st.form_submit_button("💾 Cadastrar Aluno e Gerar Ficha Word", type="primary", use_container_width=True):
-                    if not dados_form["NOME DO ALUNO"]:
-                        st.error("❌ O campo Nome Completo do Aluno é obrigatório.")
-                    elif dados_form["CPF"] and not validar_cpf(dados_form["CPF"]):
-                        st.error("❌ O CPF do aluno informado é inválido.")
-                    elif dados_form["CPF_MAE"] and not validar_cpf(dados_form["CPF_MAE"]):
-                        st.error("❌ O CPF da mãe informado é inválido.")
-                    elif dados_form["CPF_PAI"] and not validar_cpf(dados_form["CPF_PAI"]):
-                        st.error("❌ O CPF do pai informado é inválido.")
+      
         else:
             st.warning("⚠️ Aluno não encontrado no banco de dados. Preencha a Ficha de Matrícula abaixo:")
             turmas_existentes = sorted([
