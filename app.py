@@ -87,10 +87,10 @@ if not st.session_state["autenticado"]:
 # CONEXÃO E CACHE DE DADOS
 # ==========================================
 @st.cache_resource
-def client.open():
+def conectar_planilha():
     creds_dict = json.loads(st.secrets["gcp_json"])
     client = gspread.service_account_from_dict(creds_dict)
-    return client.open("base_matriculas_geral")
+    return client.open("base_matriculas_ficha_completa")
 
 COLUNAS = [
     "ID EDUCACENSO", "TURMA", "TURNO", "NOME DO ALUNO", "CPF",
