@@ -994,7 +994,7 @@ with aba_atendimento:
                         st.error("❌ O CPF da mãe informado é inválido.")
                     elif dados_form["CPF_PAI"] and not validar_cpf(dados_form["CPF_PAI"]):
                         st.error("❌ O CPF do pai informado é inválido.")
-          else:
+        else:
             st.warning("⚠️ Aluno não encontrado no banco de dados. Preencha a Ficha de Matrícula abaixo:")
             turmas_existentes = sorted([
                 t for t in df["TURMA"].unique().tolist()
