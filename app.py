@@ -808,3 +808,191 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, is_novo=False
         "PROCEDENCIA_ATUAL": proc_atual.strip().upper(),
         "SITUACAO_MATRICULA_FICHA": sit_ficha.strip().upper()
     }
+# ==========================================
+# INICIALIZAÇÃO E PAINEL DE VAGAS
+# ==========================================
+try:
+    spreadsheet = conectar_planilha()
+    sheet = spreadsheet.sheet1
+    df = carregar_dados_planilha()
+    vagas_turnos = carregar_vagas_turnos()
+except Exception as e:
+    st.error(f"❌ Erro ao conectar com a planilha: {e}")
+    st.stop()
+
+fuso_br = timezone(timedelta(hours=-3))
+agora_br = datetime.now(fuso_br)
+hoje_br = agora_br.strftime("%d/%m/%Y")
+data_hora_br = agora_br.strftime("%d/%m/%Y %H:%M:%S")
+
+st.title("🎓 Sistema de Matrícula Escolar — E.E. Raimundo Ribeiro da Costa")
+
+total_geral = len(df)
+sit_norm = df["SITUAÇÃO"].astype(str).str.strip().str.upper()
+mask_conf = sit_norm == "CONFIRMADA"
+total_confirmados = int(mask_conf.sum())
+total_pendentes = total_geral - total_confirmados
+
+turno_novo = df["TURNO Q VAI ESTURDAR"].astype(str).str.strip().str.upper()
+turno_ant = df["TURNO"].astype(str).str.strip().str.upper()
+turno_efetivo = turno_novo.where(turno_novo != "", turno_ant)
+
+total_vagas_ofertadas = sum(vagas_turnos.values())
+total_vagas_restantes = total_vagas_ofertadas - total_confirmados
+
+m1, m2, m3, m4 = st.columns(4)
+m1.metric("👥 Total Geral de Alunos", total_geral)
+m2.metric("✅ Total Confirmados", total_confirmados)
+m3.metric("⏳ Total Pendentes", total_pendentes)
+m4.metric(
+    "🪑 Vagas Restantes (Geral)",
+    total_vagas_restantes if total_vagas_ofertadas > 0 else "Não definidas",
+    delta=f"De {total_vagas_ofertadas} vagas ofertadas" if total_vagas_ofertadas > 0 else "Configure abaixo",
+    delta_color="off" if total_vagas_ofertadas == 0 else ("normal" if total_vagas_restantes > 0 else "inverse")
+)
+
+t1, t2, t3 = st.columns(3)
+for col, nome_turno, icone in [(t1, "MANHÃ", "🌅"), (t2, "TARDE", "☀️"), (t3, "NOITE", "🌙")]:
+    mask_t = turno_efetivo == nome_turno
+    conf_t = int((mask_t & mask_conf).sum())
+    pend_t = int((mask_t & ~mask_conf).sum())
+    vagas_tot_t = vagas_turnos.get(nome_turno, 0)
+    vagas_rest_t = vagas_tot_t - conf_t
+
+    if vagas_tot_t > 0:
+        texto_vagas = f"\n\n🪑 Vagas: **{vagas_tot_t}** | Restantes: **{vagas_rest_t}**"
+        if vagas_rest_t <= 0:
+            col.error(f"{icone} **{nome_turno}** — Confirmados: **{conf_t}** | Pendentes: **{pend_t}**{texto_vagas} ⚠️ (ESGOTADAS)")
+        else:
+            col.info(f"{icone} **{nome_turno}** — Confirmados: **{conf_t}** | Pendentes: **{pend_t}**{texto_vagas}")
+    else:
+        col.info(f"{icone} **{nome_turno}** — Confirmados: **{conf_t}** | Pendentes: **{pend_t}**\n\n🪑 Vagas: *Não configuradas*")
+
+with st.expander("⚙️ Definir / Alterar Quantidade de Vagas por Turno", expanded=(total_vagas_ofertadas == 0)):
+    with st.form("form_config_vagas"):
+        cv1, cv2, cv3, cv4 = st.columns([2, 2, 2, 1.5])
+        inp_manha = cv1.number_input("🌅 Total de Vagas — MANHÃ", min_value=0, step=1, value=int(vagas_turnos.get("MANHÃ", 0)))
+        inp_tarde = cv2.number_input("☀️ Total de Vagas — TARDE", min_value=0, step=1, value=int(vagas_turnos.get("TARDE", 0)))
+        inp_noite = cv3.number_input("🌙 Total de Vagas — NOITE", min_value=0, step=1, value=int(vagas_turnos.get("NOITE", 0)))
+        cv4.write("")
+        cv4.write("")
+        if cv4.form_submit_button("💾 Salvar Vagas", type="primary", use_container_width=True):
+            salvar_vagas_turnos(spreadsheet, inp_manha, inp_tarde, inp_noite)
+            st.cache_data.clear()
+            st.rerun()
+
+st.divider()
+
+# ==========================================
+# ABAS PRINCIPAIS DO SISTEMA
+# ==========================================
+aba_atendimento, aba_comprovantes, aba_relatorios = st.tabs([
+    "🔍 Atendimento e Ficha de Matrícula",
+    "🧾 Reimprimir Comprovante / Ficha (.docx)",
+    "📊 Relatórios e Pendentes por Turma"
+])
+
+with aba_atendimento:
+    if "campo_busca" not in st.session_state:
+        st.session_state["campo_busca"] = ""
+    if st.session_state.get("limpar_busca"):
+        st.session_state["campo_busca"] = ""
+        st.session_state["limpar_busca"] = False
+    if st.session_state.get("msg_sucesso"):
+        st.success(st.session_state["msg_sucesso"])
+        st.session_state["msg_sucesso"] = ""
+    if st.session_state.get("dados_ultimo_comp"):
+        d_comp = st.session_state["dados_ultimo_comp"]
+        with st.expander("🧾 Comprovante e Ficha do Último Atendimento (Pronto para Imprimir/Baixar)", expanded=True):
+            exibir_comprovante_e_ficha(d_comp, chave_unica="ultimo")
+
+    busca = st.text_input("🔍 Pesquisar aluno por Nome (com ou sem acento) ou CPF:", key="campo_busca").strip()
+
+    if busca:
+        busca_sem_acento = remover_acentos(busca)
+        busca_digitos = limpar_digitos(busca)
+        nomes_norm = df["NOME DO ALUNO"].apply(remover_acentos)
+        mask_nome = nomes_norm.str.contains(re.escape(busca_sem_acento), na=False)
+        cpf_planilha_digitos = df["CPF"].apply(limpar_digitos)
+        mask_cpf = cpf_planilha_digitos.str.contains(busca_digitos, na=False) if busca_digitos else pd.Series(False, index=df.index)
+        resultados = df[mask_nome | mask_cpf]
+
+        if not resultados.empty:
+            st.success(f"{len(resultados)} aluno(s) encontrado(s).")
+            opcoes = resultados.index.tolist()
+            indice_escolhido = st.selectbox(
+                "Selecione o aluno:",
+                opcoes,
+                format_func=lambda idx: f"{df.loc[idx, 'NOME DO ALUNO']} - CPF: {formatar_cpf(df.loc[idx, 'CPF']) or 'Sem CPF'} (Turma: {df.loc[idx, 'TURMA']})"
+            )
+            aluno_dict = df.loc[indice_escolhido].to_dict()
+
+            with st.form("form_atualizar_ficha"):
+                dados_form = renderizar_formulario_ficha(aluno_dict, agora_br, hoje_br, is_novo=False)
+                st.divider()
+                if st.form_submit_button("💾 Salvar Ficha Completa e Gerar Word", type="primary", use_container_width=True):
+                    if not dados_form["NOME DO ALUNO"]:
+                        st.error("❌ O campo Nome Completo do Aluno é obrigatório.")
+                    elif dados_form["CPF"] and not validar_cpf(dados_form["CPF"]):
+                        st.error("❌ O CPF do aluno informado é inválido.")
+                    elif dados_form["CPF_MAE"] and not validar_cpf(dados_form["CPF_MAE"]):
+                        st.error("❌ O CPF da mãe informado é inválido.")
+                    elif dados_form["CPF_PAI"] and not validar_cpf(dados_form["CPF_PAI"]):
+                        st.error("❌ O CPF do pai informado é inválido.")
+                    else:
+                        linha_planilha = int(aluno_dict["_LINHA_SHEET"])
+                        sit_ant = str(aluno_dict.get("SITUAÇÃO", "")).strip().upper()
+                        if dados_form["SITUAÇÃO"] == "CONFIRMADA" and sit_ant != "CONFIRMADA":
+                            dados_form["Data da Confirmação"] = hoje_br
+
+                        linha_valores = [[dados_form.get(col, "") for col in TODAS_COLUNAS]]
+                        sheet.update(f"A{linha_planilha}:DH{linha_planilha}", linha_valores)
+
+                        texto_comp = gerar_texto_comprovante(
+                            dados_form["NOME DO ALUNO"], dados_form["CPF"], dados_form["TURMA"],
+                            dados_form["TURNO Q VAI ESTURDAR"], dados_form["SITUAÇÃO"],
+                            dados_form["Data da Confirmação"], dados_form["Protocolo de Atendimento"],
+                            dados_form["NO SIGEP"]
+                        )
+                        salvar_comprovante_planilha(
+                            spreadsheet, dados_form["Protocolo de Atendimento"], data_hora_br,
+                            dados_form["NOME DO ALUNO"], dados_form["CPF"], dados_form["TURMA"],
+                            dados_form["TURNO Q VAI ESTURDAR"], dados_form["SITUAÇÃO"],
+                            dados_form["NO SIGEP"], texto_comp
+                        )
+
+                        st.cache_data.clear()
+                        st.session_state["dados_ultimo_comp"] = dados_form
+                        st.session_state["msg_sucesso"] = f"✅ Ficha de {dados_form['NOME DO ALUNO']} salva! Protocolo: {dados_form['Protocolo de Atendimento']}"
+                        st.session_state["limpar_busca"] = True
+                        st.rerun()
+        else:
+            st.warning("⚠️ Aluno não encontrado no banco de dados. Preencha a Ficha de Matrícula abaixo:")
+            turmas_existentes = sorted([
+                t for t in df["TURMA"].unique().tolist()
+                if str(t).strip() != "" and str(t).strip().upper() != "NÃO PACTUADO"
+            ])
+            dados_iniciais_novo = {
+                "NOME DO ALUNO": "" if busca_digitos else busca.upper(),
+                "CPF": formatar_cpf(busca) if busca_digitos else "",
+                "SITUAÇÃO": "CONFIRMADA",
+                "NO SIGEP": "PENDENTE"
+            }
+
+            with st.form("form_novo_aluno_ficha"):
+                dados_form = renderizar_formulario_ficha(
+                    dados_iniciais_novo, agora_br, hoje_br,
+                    is_novo=True, turmas_existentes=turmas_existentes
+                )
+                st.divider()
+                if st.form_submit_button("💾 Cadastrar Aluno e Gerar Ficha Word", type="primary", use_container_width=True):
+                    if not dados_form["NOME DO ALUNO"]:
+                        st.error("❌ O campo Nome Completo do Aluno é obrigatório.")
+                    elif dados_form["CPF"] and not validar_cpf(dados_form["CPF"]):
+                        st.error("❌ O CPF do aluno informado é inválido.")
+                    elif dados_form["CPF_MAE"] and not validar_cpf(dados_form["CPF_MAE"]):
+                        st.error("❌ O CPF da mãe informado é inválido.")
+                    elif dados_form["CPF_PAI"] and not validar_cpf(dados_form["CPF_PAI"]):
+                        st.error("❌ O CPF do pai informado é inválido.")
+                    else:
+
