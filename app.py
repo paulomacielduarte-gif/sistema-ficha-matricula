@@ -691,7 +691,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, is_novo=False
         ]
         tipo_veic = tr5.selectbox("Tipo de Veículo", op_veic, index=idx_opt(op_veic, g("TIPO_VEICULO_TRANSPORTE")))
 
-       return {
+return {
         "ID EDUCACENSO": id_educacenso.strip(),
         "TURMA": str(turma_ant).strip().upper(),
         "TURNO": str(turno_ant).strip().upper(),
