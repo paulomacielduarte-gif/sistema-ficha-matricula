@@ -591,6 +591,60 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, is_novo=False
         st.divider()
         st.subheader("Responsável e Filiação")
         r1, r2, r3 = st.columns([2, 2, 1])
+        nome_resp = r1.text_input("Nome do Responsável", value=g("NOME_RESPONSAVEL"))
+        email_resp = r2.text_input("E-mail do Responsável", value=g("EMAIL_RESPONSAVEL"))
+        parentesco = r3.text_input("Parentesco", value=g("PARENTESCO_RESPONSAVEL"))
+
+        m1, m2, m3 = st.columns([2, 1, 1.5])
+        nome_mae = m1.text_input("Filiação 1 (Nome da Mãe)", value=g("NOME DA MÃE"))
+        cpf_mae = m2.text_input("CPF da Mãe", value=g("CPF_MAE"))
+        prof_mae = m3.text_input("Profissão da Mãe", value=g("PROFISSAO_MAE"))
+
+        p1, p2, p3 = st.columns([2, 1, 1.5])
+        nome_pai = p1.text_input("Filiação 2 (Nome do Pai)", value=g("NOME_PAI"))
+        cpf_pai = p2.text_input("CPF do Pai", value=g("CPF_PAI"))
+        prof_pai = p3.text_input("Profissão do Pai", value=g("PROFISSAO_PAI"))
+
+    with f_tab3:
+        st.subheader("Origem e Comunidades Tradicionais")
+        o1, o2, o3, o4 = st.columns(4)
+        op_nac = ["Brasileira", "Brasileira (Naturalizado)", "Estrangeira"]
+        nacionalidade = o1.selectbox("Nacionalidade", op_nac, index=idx_opt(op_nac, g("NACIONALIDADE", "Brasileira")))
+        pais_origem = o2.text_input("País de Origem", value=g("PAIS_ORIGEM", "BRASIL"))
+        cidade_nasc = o3.text_input("Cidade de Nascimento", value=g("CIDADE_NASCIMENTO"))
+        estado_nasc = o4.text_input("Estado (UF)", value=g("ESTADO_NASCIMENTO", "PA"))
+
+        cm1, cm2, cm3 = st.columns(3)
+        com_quil = cm1.selectbox("Comunidade Quilombola?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("COMUNIDADE_QUILOMBOLA", "Não")))
+        com_rib = cm2.selectbox("Comunidade Ribeirinha?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("COMUNIDADE_RIBEIRINHA", "Não")))
+        com_ind = cm3.selectbox("Comunidade Indígena?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("COMUNIDADE_INDIGENA", "Não")))
+
+        st.divider()
+        st.subheader("Documentos Civis do Aluno")
+        d1, d2, d3, d4 = st.columns(4)
+        possui_rg = d1.selectbox("Possui Identidade (RG)?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("POSSUI_IDENTIDADE", "Não")))
+        num_rg = d2.text_input("Nº da Identidade", value=g("NUMERO_IDENTIDADE"))
+        comp_rg = d3.text_input("Complemento RG", value=g("COMPLEMENTO_IDENTIDADE"))
+        cpf_aluno = d4.text_input("CPF do Aluno", value=formatar_cpf(g("CPF")))
+
+        d5, d6, d7 = st.columns(3)
+        orgao_rg = d5.text_input("Órgão Emissor", value=g("ORGAO_EMISSOR_RG"))
+        uf_rg = d6.text_input("UF do RG", value=g("UF_RG"))
+        data_exp_rg = d7.text_input("Data Expedição RG", value=g("DATA_EXPEDICAO_RG"))
+
+        ct1, ct2, ct3, ct4, ct5 = st.columns(5)
+        tipo_cert = ct1.selectbox("Tipo de Certidão", ["Nascimento", "Casamento"], index=idx_opt(["Nascimento", "Casamento"], g("TIPO_CERTIDAO", "Nascimento")))
+        num_cert = ct2.text_input("Nº da Certidão", value=g("NUMERO_CERTIDAO"))
+        livro_cert = ct3.text_input("Livro", value=g("LIVRO_CERTIDAO"))
+        folha_cert = ct4.text_input("Folha", value=g("FOLHA_CERTIDAO"))
+        data_cert = ct5.text_input("Data Emissão Certidão", value=g("DATA_EMISSAO_CERTIDAO"))
+
+        ct6, ct7, ct8, ct9 = st.columns([2, 2, 1.5, 0.8])
+        mat_civil = ct6.text_input("Matrícula do Registro Civil (32 dígitos)", value=g("MATRICULA_REGISTRO_CIVIL"))
+        nome_cart = ct7.text_input("Nome do Cartório", value=g("NOME_CARTORIO"))
+        mun_cart = ct8.text_input("Município do Cartório", value=g("MUNICIPIO_CARTORIO"))
+        uf_cart = ct9.text_input("UF", value=g("UF_CARTORIO", "PA"))
+
 
     with f_tab4:
         st.subheader("Endereço Residencial e Contatos")
