@@ -693,6 +693,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, is_novo=False
 
     return {
         "ID EDUCACENSO": id_educacenso.strip(),
+        cpf_aluno = locals().get("cpf_aluno", formatar_cpf(g("CPF")))
         "TURMA": str(turma_ant).strip().upper(),
         "TURNO": str(turno_ant).strip().upper(),
         "NOME DO ALUNO": nome_aluno.strip().upper(),
