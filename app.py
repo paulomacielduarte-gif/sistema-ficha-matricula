@@ -993,14 +993,24 @@ with aba_atendimento:
                         st.error("❌ O CPF da mãe informado é inválido.")
                     elif dados_form["CPF_PAI"] and not validar_cpf(dados_form["CPF_PAI"]):
                         st.error("❌ O CPF do pai informado é inválido.")
-                    else:
+                                       else:
+                        from gspread.utils import rowcol_to_a1
+
                         linha_planilha = int(aluno_dict["_LINHA_SHEET"])
                         sit_ant = str(aluno_dict.get("SITUAÇÃO", "")).strip().upper()
                         if dados_form["SITUAÇÃO"] == "CONFIRMADA" and sit_ant != "CONFIRMADA":
                             dados_form["Data da Confirmação"] = hoje_br
 
-                        linha_valores = [[dados_form.get(col, "") for col in TODAS_COLUNAS]]
-                        sheet.update(f"A{linha_planilha}:DH{linha_planilha}", linha_valores)
+                        valores_limpos = [
+                            "" if pd.isna(dados_form.get(col, "")) or dados_form.get(col) is None else str(dados_form.get(col, ""))
+                            for col in TODAS_COLUNAS
+                        ]
+                        ultima_celula = rowcol_to_a1(linha_planilha, len(valores_limpos))
+                        sheet.update(
+                            range_name=f"A{linha_planilha}:{ultima_celula}",
+                            values=[valores_limpos],
+                            value_input_option="USER_ENTERED"
+                        )
 
                         texto_comp = gerar_texto_comprovante(
                             dados_form["NOME DO ALUNO"], dados_form["CPF"], dados_form["TURMA"],
