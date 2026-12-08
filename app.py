@@ -993,7 +993,7 @@ with aba_atendimento:
                         st.error("❌ O CPF da mãe informado é inválido.")
                     elif dados_form["CPF_PAI"] and not validar_cpf(dados_form["CPF_PAI"]):
                         st.error("❌ O CPF do pai informado é inválido.")
-                                       else:
+                    else:
                         from gspread.utils import rowcol_to_a1
 
                         linha_planilha = int(aluno_dict["_LINHA_SHEET"])
