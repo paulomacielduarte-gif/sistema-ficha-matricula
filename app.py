@@ -651,6 +651,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, is_novo=False
         "UF_CARTORIO": uf_cart.strip().upper(),
         "LOCALIZACAO_ZONA": zona,
         "ENDERECO": endereco.strip().upper(),
+        
 # ==========================================
 # INICIALIZAÇÃO E PAINEL DE VAGAS
 # ==========================================
