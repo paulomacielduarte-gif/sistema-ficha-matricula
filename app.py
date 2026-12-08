@@ -1,6 +1,7 @@
 import streamlit as st
 import streamlit.components.v1 as components
 import gspread
+from gspread.utils import rowcol_to_a1
 import pandas as pd
 import json
 import re
@@ -125,7 +126,7 @@ COLUNAS_FICHA = [
     "CUMPRE_MSE", "TIPO_MSE", "MUNICIPIO_OFERECE_TRANSPORTE", "PODER_PUBLICO_TRANSPORTE",
     "UTILIZA_TRANSPORTE_ESCOLAR", "PERCURSO_TRANSPORTE", "TIPO_VEICULO_TRANSPORTE",
     "PROCEDENCIA_OUTRA_REDE", "NOME_ESCOLA_ANTERIOR", "NIVEL_ENSINO", "SERIE_ETAPA_SEMESTRE",
-    "ANO_ATUAL", "SERIE_ATUAL", "CURSO_ATUAL", "TURMA_ATUAL", "PROCEDENCIA_ATUAL",
+    "ANO_ATUAL", "SERIE_ATUAL", "CURSO_ATUAL", "TURNO_ATUAL", "TURMA_ATUAL", "PROCEDENCIA_ATUAL",
     "SITUACAO_MATRICULA_FICHA"
 ]
 
@@ -242,186 +243,7 @@ def gerar_docx_ficha(dados_dict):
     g = lambda k: str(dados_dict.get(k, "")).strip()
     gu = lambda k: g(k).upper()
 
-    contexto = {
-        "id_educacenso": g("ID EDUCACENSO"),
-        "nis_aluno": g("NIS_ALUNO"),
-        "nome_aluno": gu("NOME DO ALUNO"),
-        "gemeo_sim": _chk(gu("EH_GEMEO") == "SIM"),
-        "gemeo_nao": _chk(gu("EH_GEMEO") == "NÃO"),
-        "data_nascimento": g("DATA NASCIMENTO"),
-        "idade": g("IDADE"),
-        "sexo_m": _chk(gu("SEXO") == "MASCULINO"),
-        "sexo_f": _chk(gu("SEXO") == "FEMININO"),
-        "genero": g("GENERO"),
-        "social_sim": _chk(gu("USA_PRE_NOME_SOCIAL") == "SIM"),
-        "social_nao": _chk(gu("USA_PRE_NOME_SOCIAL") == "NÃO"),
-        "pre_nome_social": gu("PRE_NOME_SOCIAL"),
-        "raca_branca": _chk(gu("RACA_COR") == "BRANCA"),
-        "raca_preta": _chk(gu("RACA_COR") == "PRETA"),
-        "raca_parda": _chk(gu("RACA_COR") == "PARDA"),
-        "raca_amarela": _chk(gu("RACA_COR") == "AMARELA"),
-        "raca_indigena": _chk(gu("RACA_COR") == "INDÍGENA"),
-        "raca_nd": _chk(gu("RACA_COR") == "NÃO DECLARADO"),
-        "etnia_povo": gu("ETNIA_POVO"),
-        "nome_responsavel": gu("NOME_RESPONSAVEL"),
-        "email_responsavel": g("EMAIL_RESPONSAVEL").lower(),
-        "parentesco_responsavel": gu("PARENTESCO_RESPONSAVEL"),
-        "nome_mae": gu("NOME DA MÃE"),
-        "cpf_mae": g("CPF_MAE"),
-        "profissao_mae": gu("PROFISSAO_MAE"),
-        "nome_pai": gu("NOME_PAI"),
-        "cpf_pai": g("CPF_PAI"),
-        "profissao_pai": gu("PROFISSAO_PAI"),
-        "nac_brasileira": _chk(gu("NACIONALIDADE") == "BRASILEIRA"),
-        "nac_naturalizado": _chk(gu("NACIONALIDADE") == "BRASILEIRA (NATURALIZADO)"),
-        "nac_estrangeira": _chk(gu("NACIONALIDADE") == "ESTRANGEIRA"),
-        "pais_origem": gu("PAIS_ORIGEM"),
-        "cidade_nascimento": gu("CIDADE_NASCIMENTO"),
-        "estado_nascimento": gu("ESTADO_NASCIMENTO"),
-        "quilombola_sim": _chk(gu("COMUNIDADE_QUILOMBOLA") == "SIM"),
-        "quilombola_nao": _chk(gu("COMUNIDADE_QUILOMBOLA") == "NÃO"),
-        "ribeirinha_sim": _chk(gu("COMUNIDADE_RIBEIRINHA") == "SIM"),
-        "ribeirinha_nao": _chk(gu("COMUNIDADE_RIBEIRINHA") == "NÃO"),
-        "indigena_sim": _chk(gu("COMUNIDADE_INDIGENA") == "SIM"),
-        "indigena_nao": _chk(gu("COMUNIDADE_INDIGENA") == "NÃO"),
-        "rg_sim": _chk(gu("POSSUI_IDENTIDADE") == "SIM"),
-        "rg_nao": _chk(gu("POSSUI_IDENTIDADE") == "NÃO"),
-        "numero_identidade": g("NUMERO_IDENTIDADE"),
-        "complemento_identidade": g("COMPLEMENTO_IDENTIDADE"),
-        "orgao_emissor_rg": gu("ORGAO_EMISSOR_RG"),
-        "uf_rg": gu("UF_RG"),
-        "data_expedicao_rg": g("DATA_EXPEDICAO_RG"),
-        "cpf_aluno": g("CPF"),
-        "cert_nasc": _chk(gu("TIPO_CERTIDAO") == "NASCIMENTO"),
-        "cert_cas": _chk(gu("TIPO_CERTIDAO") == "CASAMENTO"),
-        "numero_certidao": g("NUMERO_CERTIDAO"),
-        "livro_certidao": g("LIVRO_CERTIDAO"),
-        "folha_certidao": g("FOLHA_CERTIDAO"),
-        "data_emissao_certidao": g("DATA_EMISSAO_CERTIDAO"),
-        "matricula_registro_civil": g("MATRICULA_REGISTRO_CIVIL"),
-        "nome_cartorio": gu("NOME_CARTORIO"),
-        "municipio_cartorio": gu("MUNICIPIO_CARTORIO"),
-        "uf_cartorio": gu("UF_CARTORIO"),
-        "zona_urbana": _chk(gu("LOCALIZACAO_ZONA") == "URBANA"),
-        "zona_rural": _chk(gu("LOCALIZACAO_ZONA") == "RURAL"),
-        "endereco": gu("ENDERECO"),
-        "numero_residencia": g("NUMERO_RESIDENCIA"),
-        "complemento_endereco": gu("COMPLEMENTO_ENDERECO"),
-        "cep": g("CEP"),
-        "bairro": gu("BAIRRO"),
-        "municipio_endereco": gu("MUNICIPIO_ENDERECO"),
-        "unidade_consumidora": g("UNIDADE_CONSUMIDORA"),
-        "contato_1": g("CONTATO_1"),
-        "contato_2": g("CONTATO_2"),
-        "mao_destro": _chk(gu("MAO_ESCRITA") == "DESTRO"),
-        "mao_canhoto": _chk(gu("MAO_ESCRITA") == "CANHOTO"),
-        "mao_ambidestro": _chk(gu("MAO_ESCRITA") == "AMBIDESTRO"),
-        "aee_sim": _chk(gu("NECESSITA_AEE") == "SIM"),
-        "aee_nao": _chk(gu("NECESSITA_AEE") == "NÃO"),
-        "apoio_pedagogico_tipo": g("APOIO_PEDAGOGICO_TIPO"),
-        "def_sim": _chk(gu("POSSUI_DEFICIENCIA") == "SIM"),
-        "def_nao": _chk(gu("POSSUI_DEFICIENCIA") == "NÃO"),
-        "tipo_deficiencia": g("TIPO_DEFICIENCIA"),
-        "transtorno_global_desenv": g("TRANSTORNO_GLOBAL_DESENV"),
-        "altas_habilidades": g("ALTAS_HABILIDADES"),
-        "transtorno_aprendizagem": g("TRANSTORNO_APRENDIZAGEM"),
-        "laudo_sim": _chk(gu("POSSUI_LAUDO_MEDICO") == "SIM"),
-        "laudo_nao": _chk(gu("POSSUI_LAUDO_MEDICO") == "NÃO"),
-        "tipo_sanguineo": gu("TIPO_SANGUINEO"),
-        "alergia_sim": _chk(gu("POSSUI_ALERGIA") == "SIM"),
-        "alergia_nao": _chk(gu("POSSUI_ALERGIA") == "NÃO"),
-        "qual_alergia": g("QUAL_ALERGIA"),
-        "rest_sim": _chk(gu("POSSUI_RESTRICAO_ALIMENTAR") == "SIM"),
-        "rest_nao": _chk(gu("POSSUI_RESTRICAO_ALIMENTAR") == "NÃO"),
-        "qual_restricao_alimentar": g("QUAL_RESTRICAO_ALIMENTAR"),
-        "lac_sim": _chk(gu("INTOLERANCIA_LACTOSE") == "SIM"),
-        "lac_nao": _chk(gu("INTOLERANCIA_LACTOSE") == "NÃO"),
-        "qual_lactose": g("QUAL_LACTOSE"),
-        "glu_sim": _chk(gu("INTOLERANCIA_GLUTEN") == "SIM"),
-        "glu_nao": _chk(gu("INTOLERANCIA_GLUTEN") == "NÃO"),
-        "qual_gluten": g("QUAL_GLUTEN"),
-        "hip_sim": _chk(gu("HIPERTENSAO_ARTERIAL") == "SIM"),
-        "hip_nao": _chk(gu("HIPERTENSAO_ARTERIAL") == "NÃO"),
-        "qual_hipertensao": g("QUAL_HIPERTENSAO"),
-        "obe_sim": _chk(gu("APRESENTA_OBESIDADE") == "SIM"),
-        "obe_nao": _chk(gu("APRESENTA_OBESIDADE") == "NÃO"),
-        "qual_obesidade": g("QUAL_OBESIDADE"),
-        "diab_sim": _chk(gu("EH_DIABETICO") == "SIM"),
-        "diab_nao": _chk(gu("EH_DIABETICO") == "NÃO"),
-        "qual_diabetes": g("QUAL_DIABETES"),
-        "ins_sim": _chk(gu("FAZ_USO_INSULINA") == "SIM"),
-        "ins_nao": _chk(gu("FAZ_USO_INSULINA") == "NÃO"),
-        "asm_sim": _chk(gu("EH_ASMATICO") == "SIM"),
-        "asm_nao": _chk(gu("EH_ASMATICO") == "NÃO"),
-        "med_sim": _chk(gu("USA_MEDICAMENTO_CONTROLADO") == "SIM"),
-        "med_nao": _chk(gu("USA_MEDICAMENTO_CONTROLADO") == "NÃO"),
-        "qual_medicamento_controlado": g("QUAL_MEDICAMENTO_CONTROLADO"),
-        "bpc_sim": _chk(gu("ATENDIDO_BPC") == "SIM"),
-        "bpc_nao": _chk(gu("ATENDIDO_BPC") == "NÃO"),
-        "pbf_sim": _chk(gu("ATENDIDO_PBF") == "SIM"),
-        "pbf_nao": _chk(gu("ATENDIDO_PBF") == "NÃO"),
-        "eja_sim": _chk(gu("PARTICIPA_SABERES_EJA") == "SIM"),
-        "eja_nao": _chk(gu("PARTICIPA_SABERES_EJA") == "NÃO"),
-        "peti_sim": _chk(gu("ATENDIDO_PETI") == "SIM"),
-        "peti_nao": _chk(gu("ATENDIDO_PETI") == "NÃO"),
-        "ppl_sim": _chk(gu("ALUNO_PPL") == "SIM"),
-        "ppl_nao": _chk(gu("ALUNO_PPL") == "NÃO"),
-        "psi_sim": _chk(gu("REEDUCACAO_PSICOMOTORA") == "SIM"),
-        "psi_nao": _chk(gu("REEDUCACAO_PSICOMOTORA") == "NÃO"),
-        "ja_sim": _chk(gu("PROGRAMA_JOVEM_APRENDIZ") == "SIM"),
-        "ja_nao": _chk(gu("PROGRAMA_JOVEM_APRENDIZ") == "NÃO"),
-        "polo_sim": _chk(gu("PARTICIPA_POLO_ESPORTIVO") == "SIM"),
-        "polo_nao": _chk(gu("PARTICIPA_POLO_ESPORTIVO") == "NÃO"),
-        "mse_sim": _chk(gu("CUMPRE_MSE") == "SIM"),
-        "mse_nao": _chk(gu("CUMPRE_MSE") == "NÃO"),
-        "tipo_mse": g("TIPO_MSE"),
-        "mtrans_sim": _chk(gu("MUNICIPIO_OFERECE_TRANSPORTE") == "SIM"),
-        "mtrans_nao": _chk(gu("MUNICIPIO_OFERECE_TRANSPORTE") == "NÃO"),
-        "poder_publico_transporte": g("PODER_PUBLICO_TRANSPORTE"),
-        "utrans_sim": _chk(gu("UTILIZA_TRANSPORTE_ESCOLAR") == "SIM"),
-        "utrans_nao": _chk(gu("UTILIZA_TRANSPORTE_ESCOLAR") == "NÃO"),
-        "percurso_transporte": g("PERCURSO_TRANSPORTE"),
-        "tipo_veiculo_transporte": g("TIPO_VEICULO_TRANSPORTE"),
-        "proc_sim": _chk(gu("PROCEDENCIA_OUTRA_REDE") == "SIM"),
-        "proc_nao": _chk(gu("PROCEDENCIA_OUTRA_REDE") == "NÃO"),
-        "nome_escola_anterior": gu("NOME_ESCOLA_ANTERIOR"),
-        "nivel_ensino": g("NIVEL_ENSINO"),
-        "serie_etapa_semestre": g("SERIE_ETAPA_SEMESTRE"),
-        "turno_estudar": gu("TURNO Q VAI ESTURDAR"),
-        "ano_atual": g("ANO_ATUAL"),
-        "serie_atual": g("SERIE_ATUAL"),
-        "curso_atual": g("CURSO_ATUAL"),
-        "turno_atual": gu("TURNO_ATUAL"),
-        "turma_atual": gu("TURMA_ATUAL"),
-        "procedencia_atual": g("PROCEDENCIA_ATUAL"),
-        "situacao_matricula_ficha": g("SITUACAO_MATRICULA_FICHA"),
-        "data_confirmacao": g("Data da Confirmação"),
-        "protocolo": g("Protocolo de Atendimento"),
-    }
-    doc.render(contexto)
-    buffer = io.BytesIO()
-    doc.save(buffer)
-    buffer.seek(0)
-    return buffer.getvalue()
-
-def gerar_texto_comprovante(nome, cpf, turma, turno, situacao, data_conf, protocolo, sigep):
-    return (
-        "====================================================\n"
-        "       COMPROVANTE DE CONFIRMAÇÃO DE MATRÍCULA      \n"
-        "====================================================\n"
-        f"PROTOCOLO: {protocolo}\n"
-        f"DATA DA CONFIRMAÇÃO: {data_conf}\n"
-        f"SITUAÇÃO: {situacao}\n"
-        "----------------------------------------------------\n"
-        f"ALUNO(A): {nome}\n"
-        f"CPF: {cpf or 'NÃO INFORMADO'}\n"
-        f"TURMA ANTERIOR: {turma}\n"
-        f"TURNO QUE VAI ESTUDAR: {turno}\n"
-        f"STATUS NO SIGEP: {sigep}\n"
-        "====================================================\n"
-        "Guarde este número de protocolo para acompanhamento.\n"
-    )
-
+    proc_val = gu("PROCEDENCIA_OUTRA_REDE")
 def exibir_comprovante_e_ficha(dados_dict, chave_unica="comp"):
     nome = dados_dict.get("NOME DO ALUNO", "")
     cpf = dados_dict.get("CPF", "")
@@ -495,8 +317,7 @@ def salvar_comprovante_planilha(spreadsheet, protocolo, data_hora, nome, cpf, tu
         aba_comp.append_row([protocolo, data_hora, nome, cpf, turma, turno, situacao, sigep, texto_comp])
     except Exception:
         pass
-
-def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, is_novo=False, turmas_existentes=None):
+def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, is_novo=False, turmas_existentes=None, texto_botao="💾 Salvar Ficha Completa e Gerar Word"):
     g = lambda k, padrao="": str(dados_iniciais.get(k, "")).strip() or padrao
     def idx_opt(lista, val, padrao=0):
         v = str(val).strip()
@@ -550,19 +371,44 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, is_novo=False
         else:
             turma_ant = e1.text_input("Turma (Ano Anterior)", value=g("TURMA"))
         turno_ant = e2.selectbox("Turno (Ano Anterior)", ["MANHÃ", "TARDE", "NOITE", ""], index=idx_opt(["MANHÃ", "TARDE", "NOITE", ""], g("TURNO")))
-        proc_outra = e3.selectbox("Procedência de outra rede?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("PROCEDENCIA_OUTRA_REDE", "Não")))
+        escola_ant = e3.text_input("Nome da Escola Anterior", value=g("NOME_ESCOLA_ANTERIOR"))
 
-        e4, e5, e6 = st.columns(3)
-        escola_ant = e4.text_input("Nome da Escola Anterior", value=g("NOME_ESCOLA_ANTERIOR"))
-        nivel_ensino = e5.selectbox("Nível de Ensino", ["Ensino Fundamental", "Ensino Médio", "EJA Fundamental", "EJA Médio", ""], index=idx_opt(["Ensino Fundamental", "Ensino Médio", "EJA Fundamental", "EJA Médio", ""], g("NIVEL_ENSINO")))
-        serie_etapa = e6.text_input("Série / Etapa / Semestre", value=g("SERIE_ETAPA_SEMESTRE"))
+        op_proc = [
+            "Não",
+            "RECEBIDO NA 2ª AVALIAÇÃO",
+            "RECEBIDO NA 3ª AVALIAÇÃO",
+            "RECEBIDO NA 4ª AVALIAÇÃO"
+        ]
+        val_proc = g("PROCEDENCIA_OUTRA_REDE", "Não")
+        if val_proc.upper() == "SIM":
+            val_proc = "RECEBIDO NA 2ª AVALIAÇÃO"
+        proc_outra = st.selectbox(
+            "É aluno(a) Procedente de outra rede de Ensino, após a 1ª avaliação, com parâmetros diferenciados da SEDUC-PA?",
+            op_proc,
+            index=idx_opt(op_proc, val_proc)
+        )
+
+        e4, e5 = st.columns(2)
+        op_nivel = ["", "Ensino Médio", "EJA Médio"]
+        nivel_ensino = e4.selectbox("Nível de Ensino", op_nivel, index=idx_opt(op_nivel, g("NIVEL_ENSINO")))
+        op_serie_etapa = ["", "1ª SÉRIE", "2ª SÉRIE", "3ª SÉRIE", "1ª ETAPA", "2ª ETAPA"]
+        serie_etapa = e5.selectbox("Série / Etapa / Semestre", op_serie_etapa, index=idx_opt(op_serie_etapa, g("SERIE_ETAPA_SEMESTRE")))
 
         st.markdown("**Quadro da Turma Atual**")
-        t1, t2, t3, t4, t5, t6, t7 = st.columns(7)
+        t1, t2, t3, t4 = st.columns(4)
         ano_atual = t1.text_input("Ano", value=g("ANO_ATUAL", str(agora_br.year)))
-        serie_atual = t2.text_input("Série", value=g("SERIE_ATUAL"))
-        curso_atual = t3.text_input("Curso", value=g("CURSO_ATUAL"))
-        turno_atual = t4.text_input("Turno", value=g("TURNO_ATUAL"))
+        serie_atual = t2.selectbox("Série", op_serie_etapa, index=idx_opt(op_serie_etapa, g("SERIE_ATUAL")))
+        op_curso = [
+            "",
+            "ENS. MED REGULAR - NEM",
+            "ENS. MED. EJA - ETAPA UNICA",
+            "ENS. MED. EJA - NEM - 1 E 2 CICLO"
+        ]
+        curso_atual = t3.selectbox("Curso", op_curso, index=idx_opt(op_curso, g("CURSO_ATUAL")))
+        op_turno_atual = ["", "MANHÃ", "TARDE", "NOITE"]
+        turno_atual = t4.selectbox("Turno", op_turno_atual, index=idx_opt(op_turno_atual, g("TURNO_ATUAL")))
+
+        t5, t6, t7 = st.columns(3)
         turma_atual = t5.text_input("Turma", value=g("TURMA_ATUAL"))
         proc_atual = t6.text_input("Procedência", value=g("PROCEDENCIA_ATUAL"))
         sit_ficha = t7.text_input("Situação", value=g("SITUACAO_MATRICULA_FICHA"))
@@ -644,8 +490,6 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, is_novo=False
         nome_cart = ct7.text_input("Nome do Cartório", value=g("NOME_CARTORIO"))
         mun_cart = ct8.text_input("Município do Cartório", value=g("MUNICIPIO_CARTORIO"))
         uf_cart = ct9.text_input("UF", value=g("UF_CARTORIO", "PA"))
-
-
     with f_tab4:
         st.subheader("Endereço Residencial e Contatos")
         en1, en2, en3, en4 = st.columns([1.2, 2.5, 0.8, 1.5])
@@ -744,6 +588,14 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, is_novo=False
             "Aquaviário - 15 a 35 alunos", "Aquaviário - Acima de 35 alunos"
         ]
         tipo_veic = tr5.selectbox("Tipo de Veículo", op_veic, index=idx_opt(op_veic, g("TIPO_VEICULO_TRANSPORTE")))
+
+        st.divider()
+        confirmou_revisao = st.checkbox(
+            "✅ Confirmo que revisei todas as 6 abas da ficha de matrícula antes de salvar.",
+            key=f"chk_rev_{is_novo}_{protocolo_final}"
+        )
+        clicou_salvar = st.form_submit_button(texto_botao, type="primary", use_container_width=True)
+
     cpf_aluno = locals().get("cpf_aluno", formatar_cpf(g("CPF")))
     return {
         "ID EDUCACENSO": id_educacenso.strip(),
@@ -799,69 +651,6 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, is_novo=False
         "UF_CARTORIO": uf_cart.strip().upper(),
         "LOCALIZACAO_ZONA": zona,
         "ENDERECO": endereco.strip().upper(),
-        "NUMERO_RESIDENCIA": num_res.strip(),
-        "COMPLEMENTO_ENDERECO": comp_end.strip().upper(),
-        "CEP": cep.strip(),
-        "BAIRRO": bairro.strip().upper(),
-        "MUNICIPIO_ENDERECO": mun_end.strip().upper(),
-        "UNIDADE_CONSUMIDORA": uc_energia.strip(),
-        "CONTATO_1": contato_1.strip(),
-        "CONTATO_2": contato_2.strip(),
-        "MAO_ESCRITA": mao,
-        "NECESSITA_AEE": nec_aee,
-        "APOIO_PEDAGOGICO_TIPO": apoio_tipo.strip(),
-        "POSSUI_DEFICIENCIA": possui_def,
-        "TIPO_DEFICIENCIA": tipo_def.strip(),
-        "TRANSTORNO_GLOBAL_DESENV": tgd.strip(),
-        "ALTAS_HABILIDADES": altas_hab.strip(),
-        "TRANSTORNO_APRENDIZAGEM": transt_apr.strip(),
-        "POSSUI_LAUDO_MEDICO": laudo_med,
-        "TIPO_SANGUINEO": tipo_sangue,
-        "POSSUI_ALERGIA": p_alergia,
-        "QUAL_ALERGIA": q_alergia.strip(),
-        "POSSUI_RESTRICAO_ALIMENTAR": p_rest,
-        "QUAL_RESTRICAO_ALIMENTAR": q_rest.strip(),
-        "INTOLERANCIA_LACTOSE": p_lac,
-        "QUAL_LACTOSE": q_lac.strip(),
-        "INTOLERANCIA_GLUTEN": p_glu,
-        "QUAL_GLUTEN": q_glu.strip(),
-        "HIPERTENSAO_ARTERIAL": p_hip,
-        "QUAL_HIPERTENSAO": q_hip.strip(),
-        "APRESENTA_OBESIDADE": p_obe,
-        "QUAL_OBESIDADE": q_obe.strip(),
-        "EH_DIABETICO": p_diab,
-        "QUAL_DIABETES": q_diab.strip(),
-        "FAZ_USO_INSULINA": usa_insulina,
-        "EH_ASMATICO": asmatico,
-        "USA_MEDICAMENTO_CONTROLADO": p_med,
-        "QUAL_MEDICAMENTO_CONTROLADO": q_med.strip(),
-        "ATENDIDO_BPC": bpc,
-        "ATENDIDO_PBF": pbf,
-        "PARTICIPA_SABERES_EJA": saberes_eja,
-        "ATENDIDO_PETI": peti,
-        "ALUNO_PPL": ppl,
-        "REEDUCACAO_PSICOMOTORA": psico,
-        "PROGRAMA_JOVEM_APRENDIZ": jovem_apr,
-        "PARTICIPA_POLO_ESPORTIVO": polo_esp,
-        "CUMPRE_MSE": cumpre_mse,
-        "TIPO_MSE": tipo_mse.strip(),
-        "MUNICIPIO_OFERECE_TRANSPORTE": mun_trans,
-        "PODER_PUBLICO_TRANSPORTE": poder_pub,
-        "UTILIZA_TRANSPORTE_ESCOLAR": util_trans,
-        "PERCURSO_TRANSPORTE": percurso.strip(),
-        "TIPO_VEICULO_TRANSPORTE": tipo_veic,
-        "PROCEDENCIA_OUTRA_REDE": proc_outra,
-        "NOME_ESCOLA_ANTERIOR": escola_ant.strip().upper(),
-        "NIVEL_ENSINO": nivel_ensino,
-        "SERIE_ETAPA_SEMESTRE": serie_etapa.strip(),
-        "ANO_ATUAL": ano_atual.strip(),
-        "SERIE_ATUAL": serie_atual.strip(),
-        "CURSO_ATUAL": curso_atual.strip(),
-        "TURNO_ATUAL": turno_atual.strip().upper(),
-        "TURMA_ATUAL": turma_atual.strip().upper(),
-        "PROCEDENCIA_ATUAL": proc_atual.strip().upper(),
-        "SITUACAO_MATRICULA_FICHA": sit_ficha.strip().upper()
-    }
 # ==========================================
 # INICIALIZAÇÃO E PAINEL DE VAGAS
 # ==========================================
@@ -977,15 +766,20 @@ with aba_atendimento:
             indice_escolhido = st.selectbox(
                 "Selecione o aluno:",
                 opcoes,
-                format_func=lambda idx: f"{df.loc[idx, 'NOME DO ALUNO']} - CPF: {formatar_cpf(df.loc[idx, 'CPF']) or 'Sem CPF'} (Turma: {df.loc[idx, 'TURMA']})"
+                format_func=lambda idx: f"{df.loc[idx, 'NOME DO ALUNO']} | Mãe: {df.loc[idx, 'NOME DA MÃE'] or 'Não informada'} | CPF: {formatar_cpf(df.loc[idx, 'CPF']) or 'Sem CPF'} (Turma: {df.loc[idx, 'TURMA']})"
             )
             aluno_dict = df.loc[indice_escolhido].to_dict()
 
             with st.form("form_atualizar_ficha"):
-                dados_form = renderizar_formulario_ficha(aluno_dict, agora_br, hoje_br, is_novo=False)
-                st.divider()
-                if st.form_submit_button("💾 Salvar Ficha Completa e Gerar Word", type="primary", use_container_width=True):
-                    if not dados_form["NOME DO ALUNO"]:
+                dados_form = renderizar_formulario_ficha(
+                    aluno_dict, agora_br, hoje_br,
+                    is_novo=False,
+                    texto_botao="💾 Salvar Ficha Completa e Gerar Word"
+                )
+                if dados_form["_CLICOU_SALVAR"]:
+                    if not dados_form["_CONFIRMOU_REVISAO"]:
+                        st.warning("⚠️ Antes de salvar, avance até a aba '6️⃣ Programas & Transporte' e marque a caixa de confirmação de revisão.")
+                    elif not dados_form["NOME DO ALUNO"]:
                         st.error("❌ O campo Nome Completo do Aluno é obrigatório.")
                     elif dados_form["CPF"] and not validar_cpf(dados_form["CPF"]):
                         st.error("❌ O CPF do aluno informado é inválido.")
@@ -994,8 +788,6 @@ with aba_atendimento:
                     elif dados_form["CPF_PAI"] and not validar_cpf(dados_form["CPF_PAI"]):
                         st.error("❌ O CPF do pai informado é inválido.")
                     else:
-                        from gspread.utils import rowcol_to_a1
-
                         linha_planilha = int(aluno_dict["_LINHA_SHEET"])
                         sit_ant = str(aluno_dict.get("SITUAÇÃO", "")).strip().upper()
                         if dados_form["SITUAÇÃO"] == "CONFIRMADA" and sit_ant != "CONFIRMADA":
@@ -1030,7 +822,7 @@ with aba_atendimento:
                         st.session_state["msg_sucesso"] = f"✅ Ficha de {dados_form['NOME DO ALUNO']} salva! Protocolo: {dados_form['Protocolo de Atendimento']}"
                         st.session_state["limpar_busca"] = True
                         st.rerun()
-      
+
         else:
             st.warning("⚠️ Aluno não encontrado no banco de dados. Preencha a Ficha de Matrícula abaixo:")
             turmas_existentes = sorted([
@@ -1047,110 +839,7 @@ with aba_atendimento:
             with st.form("form_novo_aluno_ficha"):
                 dados_form = renderizar_formulario_ficha(
                     dados_iniciais_novo, agora_br, hoje_br,
-                    is_novo=True, turmas_existentes=turmas_existentes
+                    is_novo=True,
+                    turmas_existentes=turmas_existentes,
+                    texto_botao="💾 Cadastrar Aluno e Gerar Ficha Word"
                 )
-                st.divider()
-                if st.form_submit_button("💾 Cadastrar Aluno e Gerar Ficha Word", type="primary", use_container_width=True):
-                    if not dados_form["NOME DO ALUNO"]:
-                        st.error("❌ O campo Nome Completo do Aluno é obrigatório.")
-                    elif dados_form["CPF"] and not validar_cpf(dados_form["CPF"]):
-                        st.error("❌ O CPF do aluno informado é inválido.")
-                    elif dados_form["CPF_MAE"] and not validar_cpf(dados_form["CPF_MAE"]):
-                        st.error("❌ O CPF da mãe informado é inválido.")
-                    elif dados_form["CPF_PAI"] and not validar_cpf(dados_form["CPF_PAI"]):
-                        st.error("❌ O CPF do pai informado é inválido.")
-                    else:
-                        nova_linha = [dados_form.get(col, "") for col in TODAS_COLUNAS]
-                        sheet.append_row(nova_linha)
-
-                        texto_comp = gerar_texto_comprovante(
-                            dados_form["NOME DO ALUNO"], dados_form["CPF"], dados_form["TURMA"],
-                            dados_form["TURNO Q VAI ESTURDAR"], dados_form["SITUAÇÃO"],
-                            dados_form["Data da Confirmação"], dados_form["Protocolo de Atendimento"],
-                            dados_form["NO SIGEP"]
-                        )
-                        salvar_comprovante_planilha(
-                            spreadsheet, dados_form["Protocolo de Atendimento"], data_hora_br,
-                            dados_form["NOME DO ALUNO"], dados_form["CPF"], dados_form["TURMA"],
-                            dados_form["TURNO Q VAI ESTURDAR"], dados_form["SITUAÇÃO"],
-                            dados_form["NO SIGEP"], texto_comp
-                        )
-
-                        st.cache_data.clear()
-                        st.session_state["dados_ultimo_comp"] = dados_form
-                        st.session_state["msg_sucesso"] = f"✅ Novo aluno {dados_form['NOME DO ALUNO']} cadastrado! Protocolo: {dados_form['Protocolo de Atendimento']}"
-                        st.session_state["limpar_busca"] = True
-                        st.rerun()
-
-with aba_comprovantes:
-    st.subheader("🧾 Buscar e Reimprimir Comprovante ou Ficha de Matrícula")
-    busca_comp = st.text_input("Pesquisar por Nome do Aluno, CPF ou Número do Protocolo:").strip()
-
-    if busca_comp:
-        busca_comp_norm = remover_acentos(busca_comp)
-        busca_comp_dig = limpar_digitos(busca_comp)
-        df_comp_base = df[df["Protocolo de Atendimento"].astype(str).str.strip() != ""].copy()
-
-        m_nome = df_comp_base["NOME DO ALUNO"].apply(remover_acentos).str.contains(re.escape(busca_comp_norm), na=False)
-        m_prot = df_comp_base["Protocolo de Atendimento"].astype(str).str.contains(re.escape(busca_comp), case=False, na=False)
-        cpf_dig_comp = df_comp_base["CPF"].apply(limpar_digitos)
-        m_cpf = cpf_dig_comp.str.contains(busca_comp_dig, na=False) if busca_comp_dig else pd.Series(False, index=df_comp_base.index)
-        res_comp = df_comp_base[m_nome | m_prot | m_cpf]
-
-        if not res_comp.empty:
-            idx_comp = st.selectbox(
-                "Selecione o atendimento para reimprimir:",
-                res_comp.index.tolist(),
-                format_func=lambda i: f"Protocolo {df.loc[i, 'Protocolo de Atendimento']} — {df.loc[i, 'NOME DO ALUNO']} ({df.loc[i, 'Data da Confirmação']})"
-            )
-            reg_dict = df.loc[idx_comp].to_dict()
-            exibir_comprovante_e_ficha(reg_dict, chave_unica="reimp")
-        else:
-            st.info("Nenhum atendimento encontrado com esse filtro.")
-
-with aba_relatorios:
-    st.subheader("📊 Consulta e Exportação de Listas")
-    df_rel = df.copy()
-    df_rel["SITUAÇÃO_NORM"] = df_rel["SITUAÇÃO"].astype(str).str.strip().str.upper().replace("", "PENDENTE")
-    df_rel["TURNO_EFETIVO"] = turno_efetivo
-    df_rel["CPF"] = df_rel["CPF"].apply(formatar_cpf)
-
-    r1, r2, r3, r4 = st.columns(4)
-    filtro_sit = r1.selectbox("Situação:", ["TODOS", "PENDENTE", "CONFIRMADA"])
-    filtro_turno = r2.selectbox("Turno:", ["TODOS", "MANHÃ", "TARDE", "NOITE"])
-    turmas_disponiveis = ["TODAS"] + sorted([t for t in df_rel["TURMA"].unique().tolist() if str(t).strip() != ""])
-    filtro_turma = r3.selectbox("Turma:", turmas_disponiveis)
-    filtro_sigep = r4.selectbox("Status SIGEP:", ["TODOS", "PENDENTE", "OK"])
-
-    if filtro_sit != "TODOS":
-        df_rel = df_rel[df_rel["SITUAÇÃO_NORM"] == filtro_sit]
-    if filtro_turno != "TODOS":
-        df_rel = df_rel[df_rel["TURNO_EFETIVO"] == filtro_turno]
-    if filtro_turma != "TODAS":
-        df_rel = df_rel[df_rel["TURMA"] == filtro_turma]
-    if filtro_sigep != "TODOS":
-        df_rel = df_rel[df_rel["NO SIGEP"].astype(str).str.strip().str.upper() == filtro_sigep]
-
-    colunas_exibir = [
-        "TURMA", "TURNO_EFETIVO", "NOME DO ALUNO", "CPF",
-        "NOME DA MÃE", "SITUAÇÃO_NORM", "Data da Confirmação",
-        "Protocolo de Atendimento", "NO SIGEP"
-    ]
-    df_exibir = df_rel[colunas_exibir].rename(columns={
-        "TURNO_EFETIVO": "TURNO",
-        "SITUAÇÃO_NORM": "SITUAÇÃO"
-    })
-
-    st.write(f"**Total filtrado:** {len(df_exibir)} aluno(s)")
-    st.dataframe(df_exibir, use_container_width=True, hide_index=True)
-
-    csv_dados = df_exibir.to_csv(index=False, sep=";").encode("utf-8-sig")
-    st.download_button(
-        "📥 Baixar Lista Filtrada (Excel / CSV)",
-        data=csv_dados,
-        file_name=f"lista_matriculas_{filtro_sit.lower()}_{filtro_turma}.csv",
-        mime="text/csv",
-        type="primary"
-    )
-
-
