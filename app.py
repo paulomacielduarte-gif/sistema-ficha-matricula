@@ -438,7 +438,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, is_novo=False
         st.subheader("Responsável e Filiação")
         r1, r2, r3 = st.columns([2, 2, 1])
         nome_resp = r1.text_input("Nome do Responsável pela Matrícula", value=g("NOME_RESPONSAVEL"))
-        email_resp = r2.text_input("E-mail do Responsável", value=g("EMAIL_RESPONSAVEL"))
+        email_resp = r2.text_input("E-mail do Responsável pela Matrícula", value=g("EMAIL_RESPONSAVEL"))
         parentesco = r3.text_input("Parentesco", value=g("PARENTESCO_RESPONSAVEL"))
 
         m1, m2, m3 = st.columns([2, 1, 1.5])
