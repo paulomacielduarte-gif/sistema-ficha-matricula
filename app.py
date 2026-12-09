@@ -1208,14 +1208,16 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
     else:
         clicou_salvar = False
         nav3.info(f"Etapa {etapa_atual}/6 • Avance até 6/6 para finalizar")
-
     if nav4.button("Próxima Etapa ➡️", disabled=(etapa_atual == 6), key=f"{form_uid}_btn_prox", use_container_width=True):
         st.session_state[etapa_key] = etapa_atual + 1
         st.rerun()
 
+    cpf_aluno = st.session_state.get(f"{form_uid}_cpf_aluno", formatar_cpf(g("CPF")))
+
     return {
         "ID EDUCACENSO": str(id_educacenso).strip(),
         "TURMA": str(turma_ant).strip().upper(),
+        "TURNO": str(turno_ant).strip().upper(),
         "TURNO": str(turno_ant).strip().upper(),
         "NOME DO ALUNO": str(nome_aluno).strip().upper(),
         "CPF": formatar_cpf(cpf_aluno),
