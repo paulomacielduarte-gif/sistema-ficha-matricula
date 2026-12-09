@@ -1212,7 +1212,53 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
         st.session_state[etapa_key] = etapa_atual + 1
         st.rerun()
 
-    cpf_aluno = st.session_state.get(f"{form_uid}_cpf_aluno", formatar_cpf(g("CPF")))
+      cpf_aluno = st.session_state.get(f"{form_uid}_cpf_aluno", formatar_cpf(g("CPF")))
+    _loc = locals()
+    _defaults_seg = {
+        "nis_aluno": g("NIS_ALUNO"), "eh_gemeo": g("EH_GEMEO", "Não"), "sexo": g("SEXO", "Masculino"),
+        "genero": g("GENERO"), "usa_social": g("USA_PRE_NOME_SOCIAL", "Não"), "pre_nome": g("PRE_NOME_SOCIAL"),
+        "raca_cor": g("RACA_COR", "Parda"), "etnia_povo": g("ETNIA_POVO"), "nome_resp": g("NOME_RESPONSAVEL"),
+        "email_resp": g("EMAIL_RESPONSAVEL"), "parentesco": g("PARENTESCO_RESPONSAVEL"),
+        "cpf_mae": g("CPF_MAE"), "prof_mae": g("PROFISSAO_MAE"), "nome_pai": g("NOME_PAI"),
+        "cpf_pai": g("CPF_PAI"), "prof_pai": g("PROFISSAO_PAI"), "nacionalidade": g("NACIONALIDADE", "Brasileira"),
+        "pais_origem": g("PAIS_ORIGEM", "BRASIL"), "cidade_nasc": g("CIDADE_NASCIMENTO"),
+        "estado_nasc": g("ESTADO_NASCIMENTO", "PA"), "com_quil": g("COMUNIDADE_QUILOMBOLA", "Não"),
+        "com_rib": g("COMUNIDADE_RIBEIRINHA", "Não"), "com_ind": g("COMUNIDADE_INDIGENA", "Não"),
+        "possui_rg": g("POSSUI_IDENTIDADE", "Não"), "num_rg": g("NUMERO_IDENTIDADE"),
+        "comp_rg": g("COMPLEMENTO_IDENTIDADE"), "orgao_rg": g("ORGAO_EMISSOR_RG"), "uf_rg": g("UF_RG"),
+        "data_exp_rg": g("DATA_EXPEDICAO_RG"), "tipo_cert": g("TIPO_CERTIDAO", "Nascimento"),
+        "num_cert": g("NUMERO_CERTIDAO"), "livro_cert": g("LIVRO_CERTIDAO"), "folha_cert": g("FOLHA_CERTIDAO"),
+        "data_cert": g("DATA_EMISSAO_CERTIDAO"), "mat_civil": g("MATRICULA_REGISTRO_CIVIL"),
+        "nome_cart": g("NOME_CARTORIO"), "mun_cart": g("MUNICIPIO_CARTORIO"), "uf_cart": g("UF_CARTORIO", "PA"),
+        "zona": g("LOCALIZACAO_ZONA", "Urbana"), "endereco": g("ENDERECO"), "num_res": g("NUMERO_RESIDENCIA"),
+        "comp_end": g("COMPLEMENTO_ENDERECO"), "cep": g("CEP"), "bairro": g("BAIRRO"),
+        "mun_end": g("MUNICIPIO_ENDERECO", "OEIRAS DO PARÁ"), "uc_energia": g("UNIDADE_CONSUMIDORA"),
+        "contato_1": g("CONTATO_1"), "contato_2": g("CONTATO_2"), "mao": g("MAO_ESCRITA", "Destro"),
+        "nec_aee": g("NECESSITA_AEE", "Não"), "apoio_tipo": g("APOIO_PEDAGOGICO_TIPO"),
+        "possui_def": g("POSSUI_DEFICIENCIA", "Não"), "tipo_def": g("TIPO_DEFICIENCIA"),
+        "tgd": g("TRANSTORNO_GLOBAL_DESENV"), "altas_hab": g("ALTAS_HABILIDADES"),
+        "transt_apr": g("TRANSTORNO_APRENDIZAGEM"), "laudo_med": g("POSSUI_LAUDO_MEDICO", "Não"),
+        "tipo_sangue": g("TIPO_SANGUINEO", "Não informado"), "p_alergia": g("POSSUI_ALERGIA", "Não"),
+        "q_alergia": g("QUAL_ALERGIA"), "p_rest": g("POSSUI_RESTRICAO_ALIMENTAR", "Não"),
+        "q_rest": g("QUAL_RESTRICAO_ALIMENTAR"), "p_lac": g("INTOLERANCIA_LACTOSE", "Não"),
+        "q_lac": g("QUAL_LACTOSE"), "p_glu": g("INTOLERANCIA_GLUTEN", "Não"), "q_glu": g("QUAL_GLUTEN"),
+        "p_hip": g("HIPERTENSAO_ARTERIAL", "Não"), "q_hip": g("QUAL_HIPERTENSAO"),
+        "p_obe": g("APRESENTA_OBESIDADE", "Não"), "q_obe": g("QUAL_OBESIDADE"),
+        "p_diab": g("EH_DIABETICO", "Não"), "q_diab": g("QUAL_DIABETES"),
+        "usa_insulina": g("FAZ_USO_INSULINA", "Não"), "asmatico": g("EH_ASMATICO", "Não"),
+        "p_med": g("USA_MEDICAMENTO_CONTROLADO", "Não"), "q_med": g("QUAL_MEDICAMENTO_CONTROLADO"),
+        "bpc": g("ATENDIDO_BPC", "Não"), "pbf": g("ATENDIDO_PBF", "Não"),
+        "saberes_eja": g("PARTICIPA_SABERES_EJA", "Não"), "peti": g("ATENDIDO_PETI", "Não"),
+        "ppl": g("ALUNO_PPL", "Não"), "psico": g("REEDUCACAO_PSICOMOTORA", "Não"),
+        "jovem_apr": g("PROGRAMA_JOVEM_APRENDIZ", "Não"), "polo_esp": g("PARTICIPA_POLO_ESPORTIVO", "Não"),
+        "cumpre_mse": g("CUMPRE_MSE", "Não"), "tipo_mse": g("TIPO_MSE"),
+        "mun_trans": g("MUNICIPIO_OFERECE_TRANSPORTE", "Não"), "poder_pub": g("PODER_PUBLICO_TRANSPORTE"),
+        "util_trans": g("UTILIZA_TRANSPORTE_ESCOLAR", "Não"), "percurso": g("PERCURSO_TRANSPORTE"),
+        "tipo_veic": g("TIPO_VEICULO_TRANSPORTE"), "confirmou_revisao": False
+    }
+    for _vk, _vv in _defaults_seg.items():
+        if _vk not in _loc:
+            _loc[_vk] = _vv
 
     return {
         "ID EDUCACENSO": str(id_educacenso).strip(),
