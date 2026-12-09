@@ -1580,7 +1580,7 @@ with aba_atendimento:
                                 dados_form["Data da Confirmação"], dados_form["Protocolo de Atendimento"],
                                 dados_form["NO SIGEP"]
                             )
-                                                      salvar_comprovante_planilha(
+                            salvar_comprovante_planilha(
                                 spreadsheet, dados_form["Protocolo de Atendimento"], data_hora_br,
                                 dados_form["NOME DO ALUNO"], dados_form["CPF"], dados_form["TURMA"],
                                 dados_form["TURNO Q VAI ESTURDAR"], dados_form["SITUAÇÃO"],
