@@ -1212,7 +1212,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
         st.session_state[etapa_key] = etapa_atual + 1
         st.rerun()
 
-      cpf_aluno = st.session_state.get(f"{form_uid}_cpf_aluno", formatar_cpf(g("CPF")))
+    cpf_aluno = st.session_state.get(f"{form_uid}_cpf_aluno", formatar_cpf(g("CPF")))
     _loc = locals()
     _defaults_seg = {
         "nis_aluno": g("NIS_ALUNO"), "eh_gemeo": g("EH_GEMEO", "Não"), "sexo": g("SEXO", "Masculino"),
