@@ -1580,6 +1580,57 @@ with aba_atendimento:
                                 dados_form["Data da Confirmação"], dados_form["Protocolo de Atendimento"],
                                 dados_form["NO SIGEP"]
                             )
-                            salvar_comprovante_planilha(
+                                                      salvar_comprovante_planilha(
                                 spreadsheet, dados_form["Protocolo de Atendimento"], data_hora_br,
+                                dados_form["NOME DO ALUNO"], dados_form["CPF"], dados_form["TURMA"],
+                                dados_form["TURNO Q VAI ESTURDAR"], dados_form["SITUAÇÃO"],
+                                dados_form["NO SIGEP"], texto_comp
+                            )
+                            st.session_state["dados_ultimo_comp"] = dados_form
+                            st.session_state["msg_sucesso"] = f"✅ Aluno {dados_form['NOME DO ALUNO']} cadastrado! Protocolo: {dados_form['Protocolo de Atendimento']}"
+                            st.session_state["limpar_busca"] = True
+                            st.rerun()
+
+with aba_comprovantes:
+    st.subheader("🧾 Reimprimir Comprovante ou Gerar Ficha Word (.docx)")
+    busca_comp = st.text_input("Buscar aluno por Nome, CPF ou Protocolo:", key="busca_reimp").strip()
+    if busca_comp:
+        b_norm = remover_acentos(busca_comp)
+        b_dig = limpar_digitos(busca_comp)
+        m_nome = df["NOME DO ALUNO"].apply(remover_acentos).str.contains(re.escape(b_norm), na=False)
+        m_cpf = df["CPF"].apply(limpar_digitos).str.contains(b_dig, na=False) if b_dig else pd.Series(False, index=df.index)
+        m_prot = df["Protocolo de Atendimento"].astype(str).str.contains(re.escape(busca_comp), na=False)
+        res_comp = df[m_nome | m_cpf | m_prot]
+        if not res_comp.empty:
+            idx_c = st.selectbox(
+                "Selecione o registro:",
+                res_comp.index.tolist(),
+                format_func=lambda i: f"{df.loc[i, 'NOME DO ALUNO']} | Protocolo: {df.loc[i, 'Protocolo de Atendimento'] or 'Sem protocolo'} | Situação: {df.loc[i, 'SITUAÇÃO']}"
+            )
+            exibir_comprovante_e_ficha(df.loc[idx_c].to_dict(), chave_unica=f"reimp_{idx_c}")
+        else:
+            st.warning("Nenhum aluno encontrado com esse filtro.")
+
+with aba_relatorios:
+    st.subheader("📊 Relatórios e Pendentes por Turma")
+    col_r1, col_r2 = st.columns(2)
+    filtro_turma = col_r1.selectbox("Filtrar por Turma:", ["TODAS"] + sorted([t for t in df["TURMA"].unique() if str(t).strip()]))
+    filtro_sit = col_r2.selectbox("Filtrar por Situação:", ["TODAS", "CONFIRMADA", "PENDENTE"])
+
+    df_rel = df.copy()
+    if filtro_turma != "TODAS":
+        df_rel = df_rel[df_rel["TURMA"] == filtro_turma]
+    if filtro_sit != "TODAS":
+        df_rel = df_rel[df_rel["SITUAÇÃO"].astype(str).str.strip().str.upper() == filtro_sit]
+
+    cols_exibir = ["ID EDUCACENSO", "NOME DO ALUNO", "CPF", "TURMA", "TURNO Q VAI ESTURDAR", "SITUAÇÃO", "Data da Confirmação", "Protocolo de Atendimento", "NO SIGEP"]
+    st.dataframe(df_rel[cols_exibir], use_container_width=True, hide_index=True)
+
+    csv_bytes = df_rel[cols_exibir].to_csv(index=False).encode("utf-8-sig")
+    st.download_button(
+        "⬇️ Exportar Relatório Filtrado (.csv / Excel)",
+        data=csv_bytes,
+        file_name=f"relatorio_matriculas_{agora_br.strftime('%d%m%Y')}.csv",
+        mime="text/csv"
+    )
 
