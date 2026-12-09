@@ -311,6 +311,7 @@ def exibir_comprovante_e_ficha(dados_dict, chave_unica="comp"):
     else:
         b2.warning("⚠️ Suba o arquivo `modelo_ficha.docx` no GitHub para habilitar o download em Word.")
 
+
 def salvar_comprovante_planilha(spreadsheet, protocolo, data_hora, nome, cpf, turma, turno, situacao, sigep, texto_comp):
     try:
         try:
@@ -324,6 +325,7 @@ def salvar_comprovante_planilha(spreadsheet, protocolo, data_hora, nome, cpf, tu
         aba_comp.append_row([protocolo, data_hora, nome, cpf, turma, turno, situacao, sigep, texto_comp])
     except Exception:
         pass
+
 
 def verificar_duplicidade_tempo_real(sheet, dados_form, linha_atual=None):
     registros = sheet.get_all_values()
@@ -351,6 +353,7 @@ def verificar_duplicidade_tempo_real(sheet, dados_form, linha_atual=None):
         if nome_novo and nasc_novo and nome_novo == nome_reg and nasc_novo == nasc_reg:
             return f"Aluno(a) {row_pad[3]} (Nasc.: {nasc_reg}) já cadastrado na linha {idx_linha} (Turma: {turma_reg})."
     return None
+
 
 def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_novo=False, turmas_existentes=None, texto_botao="💾 Salvar Ficha Completa e Gerar Word", form_uid="edit"):
     g = lambda k, padrao="": str(dados_iniciais.get(k, "")).strip() or padrao
@@ -400,7 +403,6 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
                 resultado.append(txt_outro)
         return ", ".join(resultado)
 
-    # Inicialização das máscaras no session_state
     campos_mascara = {
         "data_nasc": formatar_data_br(g("DATA NASCIMENTO")),
         "cpf_aluno": formatar_cpf(g("CPF")),
@@ -418,7 +420,6 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
         if full_k not in st.session_state:
             st.session_state[full_k] = cval
 
-    # Controle de Etapas (1/6 a 6/6)
     etapa_key = f"{form_uid}_etapa_atual"
     if etapa_key not in st.session_state:
         st.session_state[etapa_key] = 1
@@ -447,7 +448,6 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
         st.session_state[etapa_key] = escolha_etapa
         st.rerun()
 
-    # Alerta preventivo multi-PC para novos cadastros
     if is_novo and df_ref is not None and not df_ref.empty:
         cpf_dig_check = limpar_digitos(st.session_state.get(f"{form_uid}_cpf_aluno", ""))
         if len(cpf_dig_check) == 11:
@@ -461,7 +461,168 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
     # ==========================================
     # ABA 1 (1/6): CONFIRMAÇÃO & ESCOLARIDADE
     # ==========================================
-    with st.container():
-        if etapa_atual != 1:
-            st.markdown("<div style='display:none'>", unsafe_allow_html=True)
-        if etapa_atual == 1:
+    op_turno = ["MANHÃ", "TARDE", "NOITE"]
+    turno_sug = g("TURNO Q VAI ESTURDAR") or g("TURNO")
+    op_sit = ["CONFIRMADA", "PENDENTE"]
+    sit_ant = g("SITUAÇÃO").upper()
+    data_conf_ant = g("Data da Confirmação")
+    prot_atual = g("Protocolo de Atendimento")
+    protocolo_final = prot_atual if prot_atual else gerar_protocolo_unico(agora_br)
+
+    # ==========================================
+    # ABA 2 (2/6): IDENTIFICAÇÃO & FILIAÇÃO
+    # ==========================================
+    if etapa_atual == 2:
+        st.subheader("2/6 — Identificação do Aluno")
+        i1, i2, i3 = st.columns([2, 1, 1])
+        nome_aluno = i1.text_input("Nome Completo do Aluno *", value=g("NOME DO ALUNO"), key=f"{form_uid}_nome_aluno")
+        nis_aluno = i2.text_input("NIS do Aluno", value=g("NIS_ALUNO"), key=f"{form_uid}_nis")
+        eh_gemeo = i3.selectbox("É gêmeo?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("EH_GEMEO", "Não")), key=f"{form_uid}_gemeo")
+
+        i4, i5, i6, i7 = st.columns(4)
+        data_nasc = i4.text_input(
+            "Data Nascimento (DD/MM/AAAA)",
+            key=f"{form_uid}_data_nasc",
+            on_change=aplicar_mascara_key,
+            args=(f"{form_uid}_data_nasc", formatar_data_br)
+        )
+        idade_calc = calcular_idade(data_nasc, agora_br) or g("IDADE")
+        i5.text_input("Idade (Automática)", value=idade_calc, disabled=True, key=f"{form_uid}_idade_disp")
+        sexo = i6.selectbox("Sexo", ["Masculino", "Feminino"], index=idx_opt(["Masculino", "Feminino"], g("SEXO", "Masculino")), key=f"{form_uid}_sexo")
+
+        op_genero = opcoes_com_valor(["", "Trans. Masculino", "Trans. Feminino", "Outros"], g("GENERO"))
+        genero = i7.selectbox("Gênero", op_genero, index=idx_opt(op_genero, g("GENERO")), key=f"{form_uid}_genero")
+
+        i8, i9, i10, i11 = st.columns(4)
+        usa_social = i8.selectbox("Utiliza pré-nome social?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("USA_PRE_NOME_SOCIAL", "Não")), key=f"{form_uid}_usa_social")
+        pre_nome = i9.text_input("Pré-Nome Social", value=g("PRE_NOME_SOCIAL"), disabled=(usa_social != "Sim"), key=f"{form_uid}_pre_nome")
+        op_raca = ["Parda", "Branca", "Preta", "Amarela", "Indígena", "Não Declarado"]
+        raca_cor = i10.selectbox("Raça / Cor", op_raca, index=idx_opt(op_raca, g("RACA_COR", "Parda")), key=f"{form_uid}_raca")
+        etnia_povo = i11.text_input("Etnia / Povo (se indígena)", value=g("ETNIA_POVO"), disabled=(raca_cor != "Indígena"), key=f"{form_uid}_etnia")
+
+        st.divider()
+        st.subheader("Responsável e Filiação")
+        r1, r2, r3 = st.columns([2, 2, 1.2])
+        nome_resp = r1.text_input("Nome do Responsável pela Matrícula", value=g("NOME_RESPONSAVEL"), key=f"{form_uid}_nome_resp")
+        email_resp = r2.text_input("E-mail do Responsável pela Matrícula", value=g("EMAIL_RESPONSAVEL"), key=f"{form_uid}_email_resp")
+        op_parentesco = opcoes_com_valor([
+            "", "Mãe", "Pai", "O(A) Próprio(a)", "Avô", "Avó", "Irmão", "Irmã",
+            "Padrasto", "Madrasta", "Cunhado", "Cunhada", "Padrinho", "Madrinha",
+            "Tutor", "Tutora", "Outros"
+        ], g("PARENTESCO_RESPONSAVEL"))
+        parentesco = r3.selectbox("Parentesco do Responsável", op_parentesco, index=idx_opt(op_parentesco, g("PARENTESCO_RESPONSAVEL")), key=f"{form_uid}_parentesco")
+
+        m1, m2, m3 = st.columns([2, 1, 1.5])
+        nome_mae = m1.text_input("Filiação 1 (Nome da Mãe)", value=g("NOME DA MÃE"), key=f"{form_uid}_nome_mae")
+        cpf_mae = m2.text_input(
+            "CPF da Mãe",
+            key=f"{form_uid}_cpf_mae",
+            on_change=aplicar_mascara_key,
+            args=(f"{form_uid}_cpf_mae", formatar_cpf)
+        )
+        prof_mae = m3.text_input("Profissão da Mãe", value=g("PROFISSAO_MAE"), key=f"{form_uid}_prof_mae")
+
+        p1, p2, p3 = st.columns([2, 1, 1.5])
+        nome_pai = p1.text_input("Filiação 2 (Nome do Pai)", value=g("NOME_PAI"), key=f"{form_uid}_nome_pai")
+        cpf_pai = p2.text_input(
+            "CPF do Pai",
+            key=f"{form_uid}_cpf_pai",
+            on_change=aplicar_mascara_key,
+            args=(f"{form_uid}_cpf_pai", formatar_cpf)
+        )
+        prof_pai = p3.text_input("Profissão do Pai", value=g("PROFISSAO_PAI"), key=f"{form_uid}_prof_pai")
+    else:
+        nome_aluno = st.session_state.get(f"{form_uid}_nome_aluno", g("NOME DO ALUNO"))
+        nis_aluno = st.session_state.get(f"{form_uid}_nis", g("NIS_ALUNO"))
+        eh_gemeo = st.session_state.get(f"{form_uid}_gemeo", g("EH_GEMEO", "Não"))
+        data_nasc = st.session_state.get(f"{form_uid}_data_nasc", g("DATA NASCIMENTO"))
+        idade_calc = calcular_idade(data_nasc, agora_br) or g("IDADE")
+        sexo = st.session_state.get(f"{form_uid}_sexo", g("SEXO", "Masculino"))
+        genero = st.session_state.get(f"{form_uid}_genero", g("GENERO"))
+        usa_social = st.session_state.get(f"{form_uid}_usa_social", g("USA_PRE_NOME_SOCIAL", "Não"))
+        pre_nome = st.session_state.get(f"{form_uid}_pre_nome", g("PRE_NOME_SOCIAL"))
+        raca_cor = st.session_state.get(f"{form_uid}_raca", g("RACA_COR", "Parda"))
+        etnia_povo = st.session_state.get(f"{form_uid}_etnia", g("ETNIA_POVO"))
+        nome_resp = st.session_state.get(f"{form_uid}_nome_resp", g("NOME_RESPONSAVEL"))
+        email_resp = st.session_state.get(f"{form_uid}_email_resp", g("EMAIL_RESPONSAVEL"))
+        parentesco = st.session_state.get(f"{form_uid}_parentesco", g("PARENTESCO_RESPONSAVEL"))
+        nome_mae = st.session_state.get(f"{form_uid}_nome_mae", g("NOME DA MÃE"))
+        cpf_mae = st.session_state.get(f"{form_uid}_cpf_mae", g("CPF_MAE"))
+        prof_mae = st.session_state.get(f"{form_uid}_prof_mae", g("PROFISSAO_MAE"))
+        nome_pai = st.session_state.get(f"{form_uid}_nome_pai", g("NOME_PAI"))
+        cpf_pai = st.session_state.get(f"{form_uid}_cpf_pai", g("CPF_PAI"))
+        prof_pai = st.session_state.get(f"{form_uid}_prof_pai", g("PROFISSAO_PAI"))
+
+    # ==========================================
+    # ABA 3 (3/6): ORIGEM & DOCUMENTOS
+    # ==========================================
+    if etapa_atual == 3:
+        st.subheader("3/6 — Origem e Comunidades Tradicionais")
+        o1, o2, o3, o4 = st.columns(4)
+        op_nac = ["Brasileira", "Brasileira (Naturalizado)", "Estrangeira"]
+        nacionalidade = o1.selectbox("Nacionalidade", op_nac, index=idx_opt(op_nac, g("NACIONALIDADE", "Brasileira")), key=f"{form_uid}_nac")
+        pais_origem = o2.text_input("País de Origem", value=g("PAIS_ORIGEM", "BRASIL"), key=f"{form_uid}_pais")
+        cidade_nasc = o3.text_input("Cidade de Nascimento", value=g("CIDADE_NASCIMENTO"), key=f"{form_uid}_cid_nasc")
+        estado_nasc = o4.text_input("Estado (UF)", value=g("ESTADO_NASCIMENTO", "PA"), key=f"{form_uid}_uf_nasc")
+
+        cm1, cm2, cm3 = st.columns(3)
+        com_quil = cm1.selectbox("Comunidade Quilombola?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("COMUNIDADE_QUILOMBOLA", "Não")), key=f"{form_uid}_quil")
+        com_rib = cm2.selectbox("Comunidade Ribeirinha?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("COMUNIDADE_RIBEIRINHA", "Não")), key=f"{form_uid}_rib")
+        com_ind = cm3.selectbox("Comunidade Indígena?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("COMUNIDADE_INDIGENA", "Não")), key=f"{form_uid}_ind")
+
+        st.divider()
+        st.subheader("Documentos Civis do Aluno")
+        d1, d2, d3, d4 = st.columns(4)
+        possui_rg = d1.selectbox("Possui Identidade (RG)?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("POSSUI_IDENTIDADE", "Não")), key=f"{form_uid}_possui_rg")
+        num_rg = d2.text_input("Nº da Identidade", value=g("NUMERO_IDENTIDADE"), disabled=(possui_rg != "Sim"), key=f"{form_uid}_num_rg")
+        comp_rg = d3.text_input("Complemento RG", value=g("COMPLEMENTO_IDENTIDADE"), disabled=(possui_rg != "Sim"), key=f"{form_uid}_comp_rg")
+        cpf_aluno = d4.text_input(
+            "CPF do Aluno",
+            key=f"{form_uid}_cpf_aluno",
+            on_change=aplicar_mascara_key,
+            args=(f"{form_uid}_cpf_aluno", formatar_cpf)
+        )
+
+        d5, d6, d7 = st.columns(3)
+        orgao_rg = d5.text_input("Órgão Emissor", value=g("ORGAO_EMISSOR_RG"), disabled=(possui_rg != "Sim"), key=f"{form_uid}_orgao_rg")
+        uf_rg = d6.text_input("UF do RG", value=g("UF_RG"), disabled=(possui_rg != "Sim"), key=f"{form_uid}_uf_rg")
+        data_exp_rg = d7.text_input(
+            "Data Expedição RG",
+            disabled=(possui_rg != "Sim"),
+            key=f"{form_uid}_data_exp_rg",
+            on_change=aplicar_mascara_key,
+            args=(f"{form_uid}_data_exp_rg", formatar_data_br)
+        )
+
+        st.markdown("**Certidão Civil**")
+        modelo_padrao_idx = 1 if (not g("MATRICULA_REGISTRO_CIVIL") and (g("NUMERO_CERTIDAO") or g("LIVRO_CERTIDAO"))) else 0
+        c_mod1, c_mod2 = st.columns([1.2, 2.5])
+        tipo_cert = c_mod1.selectbox("Tipo de Certidão", ["Nascimento", "Casamento"], index=idx_opt(["Nascimento", "Casamento"], g("TIPO_CERTIDAO", "Nascimento")), key=f"{form_uid}_tipo_cert")
+        modelo_certidao = c_mod2.radio(
+            "Modelo da Certidão:",
+            ["Modelo Novo (Matrícula 32 dígitos)", "Modelo Antigo (Livro / Folha / Termo)"],
+            index=modelo_padrao_idx,
+            horizontal=True,
+            key=f"{form_uid}_modelo_cert"
+        )
+
+        if modelo_certidao.startswith("Modelo Novo"):
+            mat_civil = st.text_input(
+                "Matrícula do Registro Civil (32 dígitos)",
+                key=f"{form_uid}_mat_civil",
+                on_change=aplicar_mascara_key,
+                args=(f"{form_uid}_mat_civil", formatar_matricula_civil)
+            )
+            qtd_dig_mat = len(limpar_digitos(mat_civil))
+            if 0 < qtd_dig_mat < 32:
+                st.caption(f"⚠️ Dígitos informados: {qtd_dig_mat}/32.")
+            num_cert = ""
+            livro_cert = ""
+            folha_cert = ""
+        else:
+            ca1, ca2, ca3 = st.columns(3)
+            num_cert = ca1.text_input("Nº da Certidão", value=g("NUMERO_CERTIDAO"), key=f"{form_uid}_num_cert")
+            livro_cert = ca2.text_input("Livro", value=g("LIVRO_CERTIDAO"), key=f"{form_uid}_livro_cert")
+            folha_cert = ca3.text_input("Folha", value=g("FOLHA_CERTIDAO"), key=f"{form_uid}_folha_cert")
+            mat_civil = ""
+
