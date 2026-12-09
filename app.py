@@ -17,9 +17,6 @@ st.set_page_config(
     layout="wide"
 )
 
-# ==========================================
-# ESTILO VISUAL
-# ==========================================
 st.markdown("""
 <style>
     div[data-testid="stWidgetLabel"] p {
@@ -65,9 +62,6 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-# ==========================================
-# TELA DE LOGIN / PROTEÇÃO DE ACESSO
-# ==========================================
 if "autenticado" not in st.session_state:
     st.session_state["autenticado"] = False
 
@@ -85,9 +79,6 @@ if not st.session_state["autenticado"]:
                 st.error("❌ Senha incorreta. Tente novamente.")
     st.stop()
 
-# ==========================================
-# CONEXÃO E COLUNAS DA PLANILHA (112 colunas)
-# ==========================================
 @st.cache_resource
 def conectar_planilha():
     creds_dict = json.loads(st.secrets["gcp_json"])
@@ -186,10 +177,6 @@ def salvar_vagas_turnos(spreadsheet, v_manha, v_tarde, v_noite):
         ["TARDE", int(v_tarde)],
         ["NOITE", int(v_noite)]
     ])
-
-# ==========================================
-# FUNÇÕES UTILITÁRIAS, MÁSCARAS E VALIDAÇÕES
-# ==========================================
 def remover_acentos(texto):
     if not texto:
         return ""
@@ -251,6 +238,183 @@ def formatar_telefone(valor):
     if len(digitos) <= 6:
         return f"({digitos[:2]}) {digitos[2:]}"
     if len(digitos) <= 10:
+        return f"({digitos[:2]}) {digitos[2:6]}-{digitos[6:]}"
+    return f"({digitos[:2]}) {digitos[2:7]}-{digitos[7:]}"
+
+def formatar_matricula_civil(valor):
+    digitos = limpar_digitos(valor)[:32]
+    if not digitos:
+        return ""
+    blocos = [
+        digitos[0:6], digitos[6:8], digitos[8:10], digitos[10:14],
+        digitos[14:15], digitos[15:20], digitos[20:23], digitos[23:30], digitos[30:32]
+    ]
+    return " ".join([b for b in blocos if b])
+
+def aplicar_mascara_key(widget_key, fn_format):
+    val_atual = st.session_state.get(widget_key, "")
+    st.session_state[widget_key] = fn_format(val_atual)
+
+def calcular_idade(data_nasc_str, data_ref):
+    data_fmt = formatar_data_br(data_nasc_str)
+    try:
+        nasc = datetime.strptime(data_fmt, "%d/%m/%Y")
+        idade = data_ref.year - nasc.year - ((data_ref.month, data_ref.day) < (nasc.month, nasc.day))
+        return str(idade) if 0 <= idade <= 120 else ""
+    except ValueError:
+        return ""
+
+def gerar_protocolo_unico(agora_br):
+    return f"{agora_br.strftime('%d%m%Y%H%M')}166"
+
+def _chk(condicao):
+    return "(X)" if condicao else "( )"
+
+def gerar_texto_comprovante(nome, cpf, turma, turno, situacao, data_conf, protocolo, sigep):
+    return (
+        "====================================================\n"
+        "  E.E. RAIMUNDO RIBEIRO DA COSTA — OEIRAS DO PARÁ\n"
+        "       COMPROVANTE DE CONFIRMAÇÃO DE MATRÍCULA\n"
+        "====================================================\n"
+        f"PROTOCOLO: {protocolo}\n"
+        f"DATA:      {data_conf} | SITUAÇÃO: {situacao}\n"
+        "----------------------------------------------------\n"
+        f"ALUNO(A):  {nome}\n"
+        f"CPF:       {cpf or 'NÃO INFORMADO'}\n"
+        f"TURMA:     {turma}\n"
+        f"TURNO:     {turno}\n"
+        f"SIGEP:     {sigep}\n"
+        "====================================================\n"
+    )
+
+def gerar_docx_ficha(dados_dict):
+    if not os.path.exists("modelo_ficha.docx"):
+        return None
+    doc = DocxTemplate("modelo_ficha.docx")
+    g = lambda k: str(dados_dict.get(k, "")).strip()
+    gu = lambda k: g(k).upper()
+
+    sexo = gu("SEXO")
+    raca = remover_acentos(g("RACA_COR"))
+    nac = remover_acentos(g("NACIONALIDADE"))
+    cert = remover_acentos(g("TIPO_CERTIDAO"))
+    zona = gu("LOCALIZACAO_ZONA")
+    mao = gu("MAO_ESCRITA")
+    proc_val = gu("PROCEDENCIA_OUTRA_REDE")
+    proc_sim = proc_val not in ("", "NÃO", "NAO")
+
+    contexto = {
+        "id_educacenso": g("ID EDUCACENSO"),
+        "nis_aluno": g("NIS_ALUNO"),
+        "nome_aluno": g("NOME DO ALUNO"),
+        "gemeo_sim": _chk(gu("EH_GEMEO") == "SIM"),
+        "gemeo_nao": _chk(gu("EH_GEMEO") != "SIM"),
+        "data_nascimento": g("DATA NASCIMENTO"),
+        "idade": g("IDADE"),
+        "sexo_m": _chk(sexo == "MASCULINO"),
+        "sexo_f": _chk(sexo == "FEMININO"),
+        "genero": g("GENERO"),
+        "social_sim": _chk(gu("USA_PRE_NOME_SOCIAL") == "SIM"),
+        "social_nao": _chk(gu("USA_PRE_NOME_SOCIAL") != "SIM"),
+        "pre_nome_social": g("PRE_NOME_SOCIAL"),
+        "raca_branca": _chk(raca == "BRANCA"),
+        "raca_preta": _chk(raca == "PRETA"),
+        "raca_parda": _chk(raca == "PARDA"),
+        "raca_amarela": _chk(raca == "AMARELA"),
+        "raca_indigena": _chk(raca == "INDIGENA"),
+        "raca_nd": _chk(raca == "NAO DECLARADO"),
+        "etnia_povo": g("ETNIA_POVO"),
+        "nome_responsavel": g("NOME_RESPONSAVEL"),
+        "email_responsavel": g("EMAIL_RESPONSAVEL"),
+        "parentesco_responsavel": g("PARENTESCO_RESPONSAVEL"),
+        "nome_mae": g("NOME DA MÃE"),
+        "cpf_mae": g("CPF_MAE"),
+        "profissao_mae": g("PROFISSAO_MAE"),
+        "nome_pai": g("NOME_PAI"),
+        "cpf_pai": g("CPF_PAI"),
+        "profissao_pai": g("PROFISSAO_PAI"),
+        "nac_brasileira": _chk(nac == "BRASILEIRA"),
+        "nac_naturalizado": _chk("NATURALIZADO" in nac),
+        "nac_estrangeira": _chk(nac == "ESTRANGEIRA"),
+        "pais_origem": g("PAIS_ORIGEM"),
+        "cidade_nascimento": g("CIDADE_NASCIMENTO"),
+        "estado_nascimento": g("ESTADO_NASCIMENTO"),
+        "quilombola_sim": _chk(gu("COMUNIDADE_QUILOMBOLA") == "SIM"),
+        "quilombola_nao": _chk(gu("COMUNIDADE_QUILOMBOLA") != "SIM"),
+        "ribeirinha_sim": _chk(gu("COMUNIDADE_RIBEIRINHA") == "SIM"),
+        "ribeirinha_nao": _chk(gu("COMUNIDADE_RIBEIRINHA") != "SIM"),
+        "indigena_sim": _chk(gu("COMUNIDADE_INDIGENA") == "SIM"),
+        "indigena_nao": _chk(gu("COMUNIDADE_INDIGENA") != "SIM"),
+        "rg_sim": _chk(gu("POSSUI_IDENTIDADE") == "SIM"),
+        "rg_nao": _chk(gu("POSSUI_IDENTIDADE") != "SIM"),
+        "numero_identidade": g("NUMERO_IDENTIDADE"),
+        "complemento_identidade": g("COMPLEMENTO_IDENTIDADE"),
+        "orgao_emissor_rg": g("ORGAO_EMISSOR_RG"),
+        "uf_rg": g("UF_RG"),
+        "data_expedicao_rg": g("DATA_EXPEDICAO_RG"),
+        "cpf_aluno": g("CPF"),
+        "cert_nasc": _chk(cert == "NASCIMENTO"),
+        "cert_cas": _chk(cert == "CASAMENTO"),
+        "numero_certidao": g("NUMERO_CERTIDAO"),
+        "livro_certidao": g("LIVRO_CERTIDAO"),
+        "folha_certidao": g("FOLHA_CERTIDAO"),
+        "data_emissao_certidao": g("DATA_EMISSAO_CERTIDAO"),
+        "matricula_registro_civil": g("MATRICULA_REGISTRO_CIVIL"),
+        "nome_cartorio": g("NOME_CARTORIO"),
+        "municipio_cartorio": g("MUNICIPIO_CARTORIO"),
+        "uf_cartorio": g("UF_CARTORIO"),
+        "zona_urbana": _chk(zona == "URBANA"),
+        "zona_rural": _chk(zona == "RURAL"),
+        "endereco": g("ENDERECO"),
+        "numero_residencia": g("NUMERO_RESIDENCIA"),
+        "complemento_endereco": g("COMPLEMENTO_ENDERECO"),
+        "cep": g("CEP"),
+        "bairro": g("BAIRRO"),
+        "municipio_endereco": g("MUNICIPIO_ENDERECO"),
+        "unidade_consumidora": g("UNIDADE_CONSUMIDORA"),
+        "contato_1": g("CONTATO_1"),
+        "contato_2": g("CONTATO_2"),
+        "mao_destro": _chk(mao == "DESTRO"),
+        "mao_canhoto": _chk(mao == "CANHOTO"),
+        "mao_ambidestro": _chk(mao == "AMBIDESTRO"),
+        "aee_sim": _chk(gu("NECESSITA_AEE") == "SIM"),
+        "aee_nao": _chk(gu("NECESSITA_AEE") != "SIM"),
+        "apoio_pedagogico_tipo": g("APOIO_PEDAGOGICO_TIPO"),
+        "def_sim": _chk(gu("POSSUI_DEFICIENCIA") == "SIM"),
+        "def_nao": _chk(gu("POSSUI_DEFICIENCIA") != "SIM"),
+        "tipo_deficiencia": g("TIPO_DEFICIENCIA"),
+        "transtorno_global_desenv": g("TRANSTORNO_GLOBAL_DESENV"),
+        "altas_habilidades": g("ALTAS_HABILIDADES"),
+        "transtorno_aprendizagem": g("TRANSTORNO_APRENDIZAGEM"),
+        "laudo_sim": _chk(gu("POSSUI_LAUDO_MEDICO") == "SIM"),
+        "laudo_nao": _chk(gu("POSSUI_LAUDO_MEDICO") != "SIM"),
+        "tipo_sanguineo": g("TIPO_SANGUINEO"),
+        "alergia_sim": _chk(gu("POSSUI_ALERGIA") == "SIM"),
+        "alergia_nao": _chk(gu("POSSUI_ALERGIA") != "SIM"),
+        "qual_alergia": g("QUAL_ALERGIA"),
+        "rest_sim": _chk(gu("POSSUI_RESTRICAO_ALIMENTAR") == "SIM"),
+        "rest_nao": _chk(gu("POSSUI_RESTRICAO_ALIMENTAR") != "SIM"),
+        "qual_restricao_alimentar": g("QUAL_RESTRICAO_ALIMENTAR"),
+        "lac_sim": _chk(gu("INTOLERANCIA_LACTOSE") == "SIM"),
+        "lac_nao": _chk(gu("INTOLERANCIA_LACTOSE") != "SIM"),
+        "qual_lactose": g("QUAL_LACTOSE"),
+        "glu_sim": _chk(gu("INTOLERANCIA_GLUTEN") == "SIM"),
+        "glu_nao": _chk(gu("INTOLERANCIA_GLUTEN") != "SIM"),
+        "qual_gluten": g("QUAL_GLUTEN"),
+        "hip_sim": _chk(gu("HIPERTENSAO_ARTERIAL") == "SIM"),
+        "hip_nao": _chk(gu("HIPERTENSAO_ARTERIAL") != "SIM"),
+        "qual_hipertensao": g("QUAL_HIPERTENSAO"),
+        "obe_sim": _chk(gu("APRESENTA_OBESIDADE") == "SIM"),
+        "obe_nao": _chk(gu("APRESENTA_OBESIDADE") != "SIM"),
+        "qual_obesidade": g("QUAL_OBESIDADE"),
+        "diab_sim": _chk(gu("EH_DIABETICO") == "SIM"),
+        "diab_nao": _chk(gu("EH_DIABETICO") != "SIM"),
+        "qual_diabetes": g("QUAL_DIABETES"),
+        "ins_sim": _chk(gu("FAZ_USO_INSULINA") == "SIM"),
+        "ins_nao": _chk(gu("FAZ_USO_INSULINA") != "SIM"),
+        "asm_sim": _chk(gu("EH_ASMATICO") == "SIM"),
+        "asm_nao": _chk(gu("EH_ASMATICO") != "SIM"),
+
 def exibir_comprovante_e_ficha(dados_dict, chave_unica="comp"):
     nome = dados_dict.get("NOME DO ALUNO", "")
     cpf = dados_dict.get("CPF", "")
@@ -311,7 +475,6 @@ def exibir_comprovante_e_ficha(dados_dict, chave_unica="comp"):
     else:
         b2.warning("⚠️ Suba o arquivo `modelo_ficha.docx` no GitHub para habilitar o download em Word.")
 
-
 def salvar_comprovante_planilha(spreadsheet, protocolo, data_hora, nome, cpf, turma, turno, situacao, sigep, texto_comp):
     try:
         try:
@@ -325,7 +488,6 @@ def salvar_comprovante_planilha(spreadsheet, protocolo, data_hora, nome, cpf, tu
         aba_comp.append_row([protocolo, data_hora, nome, cpf, turma, turno, situacao, sigep, texto_comp])
     except Exception:
         pass
-
 
 def verificar_duplicidade_tempo_real(sheet, dados_form, linha_atual=None):
     registros = sheet.get_all_values()
@@ -353,7 +515,6 @@ def verificar_duplicidade_tempo_real(sheet, dados_form, linha_atual=None):
         if nome_novo and nasc_novo and nome_novo == nome_reg and nasc_novo == nasc_reg:
             return f"Aluno(a) {row_pad[3]} (Nasc.: {nasc_reg}) já cadastrado na linha {idx_linha} (Turma: {turma_reg})."
     return None
-
 
 def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_novo=False, turmas_existentes=None, texto_botao="💾 Salvar Ficha Completa e Gerar Word", form_uid="edit"):
     g = lambda k, padrao="": str(dados_iniciais.get(k, "")).strip() or padrao
@@ -458,9 +619,6 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
 
     st.divider()
 
-    # ==========================================
-    # ABA 1 (1/6): CONFIRMAÇÃO & ESCOLARIDADE
-    # ==========================================
     op_turno = ["MANHÃ", "TARDE", "NOITE"]
     turno_sug = g("TURNO Q VAI ESTURDAR") or g("TURNO")
     op_sit = ["CONFIRMADA", "PENDENTE"]
@@ -468,6 +626,91 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
     data_conf_ant = g("Data da Confirmação")
     prot_atual = g("Protocolo de Atendimento")
     protocolo_final = prot_atual if prot_atual else gerar_protocolo_unico(agora_br)
+    op_sigep = ["PENDENTE", "OK"]
+    op_proc = [
+        "Não",
+        "RECEBIDO NA 2ª AVALIAÇÃO",
+        "RECEBIDO NA 3ª AVALIAÇÃO",
+        "RECEBIDO NA 4ª AVALIAÇÃO"
+    ]
+    val_proc = g("PROCEDENCIA_OUTRA_REDE", "Não")
+    if val_proc.upper() == "SIM":
+        val_proc = "RECEBIDO NA 2ª AVALIAÇÃO"
+    op_nivel = ["", "Ensino Médio", "EJA Médio"]
+    op_serie_etapa = ["", "1ª SÉRIE", "2ª SÉRIE", "3ª SÉRIE", "1ª ETAPA", "2ª ETAPA"]
+    op_curso = [
+        "",
+        "ENS. MED REGULAR - NEM",
+        "ENS. MED. EJA - ETAPA UNICA",
+        "ENS. MED. EJA - NEM - 1 E 2 CICLO"
+    ]
+    op_turno_atual = ["", "MANHÃ", "TARDE", "NOITE"]
+
+    if etapa_atual == 1:
+        st.subheader("1/6 — Confirmação de Matrícula")
+        c1, c2, c3 = st.columns(3)
+        id_educacenso = c1.text_input("1. Código INEP / ID EDUCACENSO", value=g("ID EDUCACENSO"), key=f"{form_uid}_id_inep")
+        turno_estudar = c2.selectbox("2. Turno que vai estudar *", op_turno, index=idx_opt(op_turno, turno_sug), key=f"{form_uid}_turno_estudar")
+        situacao = c3.selectbox("3. Situação *", op_sit, index=idx_opt(op_sit, g("SITUAÇÃO", "CONFIRMADA")), key=f"{form_uid}_situacao")
+
+        c4, c5, c6 = st.columns(3)
+        if situacao == "CONFIRMADA" and sit_ant != "CONFIRMADA":
+            data_conf_prev = hoje_br
+        else:
+            data_conf_prev = data_conf_ant if data_conf_ant else hoje_br
+        c4.text_input("4. Data de Confirmação (Automática)", value=data_conf_prev, disabled=True, key=f"{form_uid}_data_conf")
+        c5.text_input("5. Protocolo de Atendimento", value=protocolo_final, disabled=True, key=f"{form_uid}_protocolo")
+        no_sigep = c6.selectbox("6. No Sigep", op_sigep, index=idx_opt(op_sigep, g("NO SIGEP", "PENDENTE")), key=f"{form_uid}_sigep")
+
+        st.divider()
+        st.subheader("Procedência e Dados Escolares")
+        e1, e2, e3 = st.columns(3)
+        if is_novo:
+            op_turmas = ["NÃO PACTUADO"] + (turmas_existentes or [])
+            turma_ant = e1.selectbox("Turma (Ano Anterior)", op_turmas, key=f"{form_uid}_turma_ant")
+        else:
+            turma_ant = e1.text_input("Turma (Ano Anterior)", value=g("TURMA"), key=f"{form_uid}_turma_ant")
+        turno_ant = e2.selectbox("Turno (Ano Anterior)", ["MANHÃ", "TARDE", "NOITE", ""], index=idx_opt(["MANHÃ", "TARDE", "NOITE", ""], g("TURNO")), key=f"{form_uid}_turno_ant")
+        escola_ant = e3.text_input("Nome da Escola Anterior", value=g("NOME_ESCOLA_ANTERIOR"), key=f"{form_uid}_escola_ant")
+
+        proc_outra = st.selectbox(
+            "É aluno(a) Procedente de outra rede de Ensino, após a 1ª avaliação, com parâmetros diferenciados da SEDUC-PA?",
+            op_proc,
+            index=idx_opt(op_proc, val_proc),
+            key=f"{form_uid}_proc_outra"
+        )
+
+        e4, e5 = st.columns(2)
+        nivel_ensino = e4.selectbox("Nível de Ensino", op_nivel, index=idx_opt(op_nivel, g("NIVEL_ENSINO")), key=f"{form_uid}_nivel")
+        serie_etapa = e5.selectbox("Série / Etapa / Semestre", op_serie_etapa, index=idx_opt(op_serie_etapa, g("SERIE_ETAPA_SEMESTRE")), key=f"{form_uid}_serie_etapa")
+
+        st.markdown("**Quadro da Turma Atual**")
+        t1, t2, t3, t4 = st.columns(4)
+        ano_atual = t1.text_input("Ano", value=g("ANO_ATUAL", str(agora_br.year)), key=f"{form_uid}_ano_atual")
+        serie_atual = t2.selectbox("Série", op_serie_etapa, index=idx_opt(op_serie_etapa, g("SERIE_ATUAL")), key=f"{form_uid}_serie_atual")
+        curso_atual = t3.selectbox("Curso", op_curso, index=idx_opt(op_curso, g("CURSO_ATUAL")), key=f"{form_uid}_curso_atual")
+        turno_atual = t4.selectbox("Turno", op_turno_atual, index=idx_opt(op_turno_atual, g("TURNO_ATUAL")), key=f"{form_uid}_turno_atual")
+
+        t5, t6, t7 = st.columns(3)
+        turma_atual = t5.text_input("Turma", value=g("TURMA_ATUAL"), key=f"{form_uid}_turma_atual")
+        proc_atual = t6.text_input("Procedência", value=g("PROCEDENCIA_ATUAL"), key=f"{form_uid}_proc_atual")
+        sit_ficha = t7.text_input("Situação (Quadro Atual)", value=g("SITUACAO_MATRICULA_FICHA"), key=f"{form_uid}_sit_ficha")
+    else:
+        id_educacenso = st.session_state.get(f"{form_uid}_id_inep", g("ID EDUCACENSO"))
+        turno_estudar = st.session_state.get(f"{form_uid}_turno_estudar", turno_sug or "MANHÃ")
+        situacao = st.session_state.get(f"{form_uid}_situacao", g("SITUAÇÃO", "CONFIRMADA"))
+        if situacao == "CONFIRMADA" and sit_ant != "CONFIRMADA":
+            data_conf_prev = hoje_br
+        else:
+            data_conf_prev = data_conf_ant if data_conf_ant else hoje_br
+        no_sigep = st.session_state.get(f"{form_uid}_sigep", g("NO SIGEP", "PENDENTE"))
+        turma_ant = st.session_state.get(f"{form_uid}_turma_ant", "NÃO PACTUADO" if is_novo else g("TURMA"))
+        turno_ant = st.session_state.get(f"{form_uid}_turno_ant", g("TURNO"))
+        escola_ant = st.session_state.get(f"{form_uid}_escola_ant", g("NOME_ESCOLA_ANTERIOR"))
+        proc_outra = st.session_state.get(f"{form_uid}_proc_outra", val_proc)
+        nivel_ensino = st.session_state.get(f"{form_uid}_nivel", g("NIVEL_ENSINO"))
+        serie_etapa = st.session_state.get(f"{form_uid}_serie_etapa", g("SERIE_ETAPA_SEMESTRE"))
+        ano_atual = st.session_state.get(f"{form_uid}_ano_atual", g("ANO_ATUAL", str(agora_br.year)))
 
     # ==========================================
     # ABA 2 (2/6): IDENTIFICAÇÃO & FILIAÇÃO
@@ -624,5 +867,705 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
             num_cert = ca1.text_input("Nº da Certidão", value=g("NUMERO_CERTIDAO"), key=f"{form_uid}_num_cert")
             livro_cert = ca2.text_input("Livro", value=g("LIVRO_CERTIDAO"), key=f"{form_uid}_livro_cert")
             folha_cert = ca3.text_input("Folha", value=g("FOLHA_CERTIDAO"), key=f"{form_uid}_folha_cert")
-            mat_civil = ""
+
+    # ==========================================
+    # ABA 4 (4/6): ENDEREÇO & CONTATOS
+    # ==========================================
+    if etapa_atual == 4:
+        st.subheader("4/6 — Endereço Residencial e Contatos")
+        en1, en2, en3, en4 = st.columns([1.2, 2.5, 0.8, 1.5])
+        zona = en1.selectbox("Localização", ["Urbana", "Rural"], index=idx_opt(["Urbana", "Rural"], g("LOCALIZACAO_ZONA", "Urbana")), key=f"{form_uid}_zona")
+        endereco = en2.text_input("Endereço (Rua / Av. / Ramal)", value=g("ENDERECO"), key=f"{form_uid}_endereco")
+        num_res = en3.text_input("Número", value=g("NUMERO_RESIDENCIA"), key=f"{form_uid}_num_res")
+        comp_end = en4.text_input("Complemento", value=g("COMPLEMENTO_ENDERECO"), key=f"{form_uid}_comp_end")
+
+        en5, en6, en7, en8 = st.columns(4)
+        cep = en5.text_input(
+            "CEP",
+            key=f"{form_uid}_cep",
+            on_change=aplicar_mascara_key,
+            args=(f"{form_uid}_cep", formatar_cep)
+        )
+
+        bairro_salvo = g("BAIRRO")
+        if zona == "Urbana":
+            op_bairros = [""] + BAIRROS_OEIRAS + ["Outro (Digitar)"]
+            if bairro_salvo and all(b.upper() != bairro_salvo.upper() for b in BAIRROS_OEIRAS):
+                idx_b = len(op_bairros) - 1
+            else:
+                idx_b = idx_opt(op_bairros, bairro_salvo)
+            bairro_sel = en6.selectbox("Bairro (Zona Urbana)", op_bairros, index=idx_b, key=f"{form_uid}_bairro_sel")
+            if bairro_sel == "Outro (Digitar)":
+                val_outro_b = bairro_salvo if all(b.upper() != bairro_salvo.upper() for b in BAIRROS_OEIRAS) else ""
+                bairro = en6.text_input("Digite o Nome do Bairro", value=val_outro_b, key=f"{form_uid}_bairro_outro")
+            else:
+                bairro = bairro_sel
+        else:
+            bairro = en6.text_input("Comunidade / Localidade (Zona Rural)", value=bairro_salvo, key=f"{form_uid}_bairro_rural")
+
+        mun_end = en7.text_input("Município", value=g("MUNICIPIO_ENDERECO", "OEIRAS DO PARÁ"), key=f"{form_uid}_mun_end")
+        uc_energia = en8.text_input("Unidade Consumidora (Energia)", value=g("UNIDADE_CONSUMIDORA"), key=f"{form_uid}_uc")
+
+        ct_1, ct_2 = st.columns(2)
+        contato_1 = ct_1.text_input(
+            "Contato 1 (Telefone / WhatsApp)",
+            key=f"{form_uid}_contato_1",
+            on_change=aplicar_mascara_key,
+            args=(f"{form_uid}_contato_1", formatar_telefone)
+        )
+        contato_2 = ct_2.text_input(
+            "Contato 2 (Recado)",
+            key=f"{form_uid}_contato_2",
+            on_change=aplicar_mascara_key,
+            args=(f"{form_uid}_contato_2", formatar_telefone)
+        )
+    else:
+        zona = st.session_state.get(f"{form_uid}_zona", g("LOCALIZACAO_ZONA", "Urbana"))
+        endereco = st.session_state.get(f"{form_uid}_endereco", g("ENDERECO"))
+        num_res = st.session_state.get(f"{form_uid}_num_res", g("NUMERO_RESIDENCIA"))
+        comp_end = st.session_state.get(f"{form_uid}_comp_end", g("COMPLEMENTO_ENDERECO"))
+        cep = st.session_state.get(f"{form_uid}_cep", g("CEP"))
+        if zona == "Urbana":
+            bs = st.session_state.get(f"{form_uid}_bairro_sel", g("BAIRRO"))
+            bairro = st.session_state.get(f"{form_uid}_bairro_outro", g("BAIRRO")) if bs == "Outro (Digitar)" else bs
+        else:
+            bairro = st.session_state.get(f"{form_uid}_bairro_rural", g("BAIRRO"))
+        mun_end = st.session_state.get(f"{form_uid}_mun_end", g("MUNICIPIO_ENDERECO", "OEIRAS DO PARÁ"))
+        uc_energia = st.session_state.get(f"{form_uid}_uc", g("UNIDADE_CONSUMIDORA"))
+        contato_1 = st.session_state.get(f"{form_uid}_contato_1", g("CONTATO_1"))
+        contato_2 = st.session_state.get(f"{form_uid}_contato_2", g("CONTATO_2"))
+
+    # ==========================================
+    # ABA 5 (5/6): EDUCAÇÃO ESPECIAL & SAÚDE
+    # ==========================================
+    if etapa_atual == 5:
+        st.subheader("5/6 — Educação Especial / Inclusão")
+        ee1, ee2, ee3 = st.columns(3)
+        mao = ee1.selectbox("Mão utilizada para escrita", ["Destro", "Canhoto", "Ambidestro"], index=idx_opt(["Destro", "Canhoto", "Ambidestro"], g("MAO_ESCRITA", "Destro")), key=f"{form_uid}_mao")
+        nec_aee = ee2.selectbox("Necessita atendimento especializado?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("NECESSITA_AEE", "Não")), key=f"{form_uid}_nec_aee")
+
+        if nec_aee == "Sim":
+            op_apoio = opcoes_com_valor(["", "Apoio Escolar/Cuidador", "Intérprete de Libras", "Brailista", "Outro (Digitar)"], g("APOIO_PEDAGOGICO_TIPO"))
+            apoio_sel = ee3.selectbox("Apoio Pedagógico (Tipo)", op_apoio, index=idx_opt(op_apoio, g("APOIO_PEDAGOGICO_TIPO")), key=f"{form_uid}_apoio_sel")
+            if apoio_sel == "Outro (Digitar)":
+                apoio_tipo = ee3.text_input("Especifique o Apoio Pedagógico", value="", key=f"{form_uid}_apoio_outro")
+            else:
+                apoio_tipo = apoio_sel
+        else:
+            apoio_tipo = ""
+
+        st.markdown("**Condições Específicas (Habilita seleção múltipla quando marcado 'Sim')**")
+        ed1, ed2 = st.columns([1, 2.5])
+        possui_def = ed1.selectbox("Possui Deficiência?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("POSSUI_DEFICIENCIA", "Não")), key=f"{form_uid}_possui_def")
+        if possui_def == "Sim":
+            tipo_def = multiselect_com_outro(
+                ed2, "Tipo de Deficiência",
+                [
+                    "Baixa Visão", "Cegueira", "Surdez", "Deficiência Auditiva",
+                    "Surdocegueira", "Deficiência Física", "Deficiência Intelectual",
+                    "Deficiência Múltipla", "Transtorno do Espectro Autista (TEA)"
+                ],
+                g("TIPO_DEFICIENCIA"), "def"
+            )
+        else:
+            tipo_def = ""
+
+        tgd_inicial = "Sim" if g("TRANSTORNO_GLOBAL_DESENV") else "Não"
+        ed3, ed4 = st.columns([1, 2.5])
+        possui_tgd = ed3.selectbox("Transtorno Global do Desenvolvimento?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], tgd_inicial), key=f"{form_uid}_possui_tgd")
+        if possui_tgd == "Sim":
+            tgd = multiselect_com_outro(
+                ed4, "Transtorno Global do Desenvolvimento",
+                [
+                    "Autismo Clássico / Condutas Típicas", "Síndrome de Asperger",
+                    "Síndrome de Rett", "Transtorno Desintegrativo da Infância (Psicose Infantil)"
+                ],
+                g("TRANSTORNO_GLOBAL_DESENV"), "tgd"
+            )
+        else:
+            tgd = ""
+
+        ah_inicial = "Sim" if g("ALTAS_HABILIDADES") else "Não"
+        ed5, ed6 = st.columns([1, 2.5])
+        possui_ah = ed5.selectbox("Altas Habilidades / Superdotação?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], ah_inicial), key=f"{form_uid}_possui_ah")
+        if possui_ah == "Sim":
+            altas_hab = multiselect_com_outro(
+                ed6, "Altas Habilidades / Superdotação",
+                [
+                    "Intelectual / Acadêmica", "Criativa / Produtiva", "Liderança",
+                    "Artes (Visuais, Música, Dança, Teatro)", "Psicomotora"
+                ],
+                g("ALTAS_HABILIDADES"), "ah"
+            )
+        else:
+            altas_hab = ""
+
+        ta_inicial = "Sim" if g("TRANSTORNO_APRENDIZAGEM") else "Não"
+        ed7, ed8 = st.columns([1, 2.5])
+        possui_ta = ed7.selectbox("Transtorno de Aprendizagem?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], ta_inicial), key=f"{form_uid}_possui_ta")
+        if possui_ta == "Sim":
+            transt_apr = multiselect_com_outro(
+                ed8, "Transtorno de Aprendizagem",
+                [
+                    "Dislexia", "Disgrafia", "Disortografia", "Discalculia", "TDAH",
+                    "Dislalia / Transtorno da Linguagem e Comunicação",
+                    "Transtorno do Processamento Auditivo Central"
+                ],
+                g("TRANSTORNO_APRENDIZAGEM"), "ta"
+            )
+        else:
+            transt_apr = ""
+
+        laudo_med = st.selectbox("Possui Laudo Médico?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("POSSUI_LAUDO_MEDICO", "Não")), key=f"{form_uid}_laudo_med")
+
+        st.divider()
+        st.subheader("Saúde e Restrições Nutricionais")
+        s1, s2, s3 = st.columns(3)
+        op_sangue = ["Não informado", "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]
+        tipo_sangue = s1.selectbox("Tipo Sanguíneo", op_sangue, index=idx_opt(op_sangue, g("TIPO_SANGUINEO", "Não informado")), key=f"{form_uid}_sangue")
+        asmatico = s2.selectbox("É asmático?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("EH_ASMATICO", "Não")), key=f"{form_uid}_asma")
+        usa_insulina = s3.selectbox("Faz uso de insulina?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("FAZ_USO_INSULINA", "Não")), key=f"{form_uid}_insulina")
+
+        def campo_sim_qual_cond(col_a, col_b, label_s, key_s, key_q, uid_campo):
+            v_s = col_a.selectbox(label_s, ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g(key_s, "Não")), key=f"{form_uid}_{uid_campo}_s")
+            if v_s == "Sim":
+                v_q = col_b.text_input(f"Qual? ({label_s})", value=g(key_q), key=f"{form_uid}_{uid_campo}_q")
+            else:
+                v_q = ""
+            return v_s, v_q
+
+        sa1, sa2, sa3, sa4 = st.columns([1, 1.5, 1, 1.5])
+        p_alergia, q_alergia = campo_sim_qual_cond(sa1, sa2, "Possui alergia?", "POSSUI_ALERGIA", "QUAL_ALERGIA", "alergia")
+        p_rest, q_rest = campo_sim_qual_cond(sa3, sa4, "Restrição alimentar?", "POSSUI_RESTRICAO_ALIMENTAR", "QUAL_RESTRICAO_ALIMENTAR", "rest")
+
+        sa5, sa6, sa7, sa8 = st.columns([1, 1.5, 1, 1.5])
+        p_lac, q_lac = campo_sim_qual_cond(sa5, sa6, "Intolerância à lactose?", "INTOLERANCIA_LACTOSE", "QUAL_LACTOSE", "lac")
+        p_glu, q_glu = campo_sim_qual_cond(sa7, sa8, "Intolerância ao glúten?", "INTOLERANCIA_GLUTEN", "QUAL_GLUTEN", "glu")
+
+        sa9, sa10, sa11, sa12 = st.columns([1, 1.5, 1, 1.5])
+        p_hip, q_hip = campo_sim_qual_cond(sa9, sa10, "Hipertensão arterial?", "HIPERTENSAO_ARTERIAL", "QUAL_HIPERTENSAO", "hip")
+        p_obe, q_obe = campo_sim_qual_cond(sa11, sa12, "Apresenta obesidade?", "APRESENTA_OBESIDADE", "QUAL_OBESIDADE", "obe")
+
+        sa13, sa14, sa15, sa16 = st.columns([1, 1.5, 1, 1.5])
+        p_diab, q_diab = campo_sim_qual_cond(sa13, sa14, "É diabético?", "EH_DIABETICO", "QUAL_DIABETES", "diab")
+        p_med, q_med = campo_sim_qual_cond(sa15, sa16, "Medicamento controlado?", "USA_MEDICAMENTO_CONTROLADO", "QUAL_MEDICAMENTO_CONTROLADO", "med")
+
+        st.warning("📌 **OBS.:** Na hora da matrícula é obrigatório a apresentação de Laudo Médico que comprove a Necessidade Nutricional Específica.")
+    else:
+        mao = st.session_state.get(f"{form_uid}_mao", g("MAO_ESCRITA", "Destro"))
+        nec_aee = st.session_state.get(f"{form_uid}_nec_aee", g("NECESSITA_AEE", "Não"))
+        apoio_tipo = st.session_state.get(f"{form_uid}_apoio_sel", g("APOIO_PEDAGOGICO_TIPO")) if nec_aee == "Sim" else ""
+        possui_def = st.session_state.get(f"{form_uid}_possui_def", g("POSSUI_DEFICIENCIA", "Não"))
+        tipo_def = ", ".join(st.session_state.get(f"{form_uid}_def_ms", [])) if possui_def == "Sim" else g("TIPO_DEFICIENCIA")
+        tgd = ", ".join(st.session_state.get(f"{form_uid}_tgd_ms", [])) if st.session_state.get(f"{form_uid}_possui_tgd") == "Sim" else g("TRANSTORNO_GLOBAL_DESENV")
+        altas_hab = ", ".join(st.session_state.get(f"{form_uid}_ah_ms", [])) if st.session_state.get(f"{form_uid}_possui_ah") == "Sim" else g("ALTAS_HABILIDADES")
+        transt_apr = ", ".join(st.session_state.get(f"{form_uid}_ta_ms", [])) if st.session_state.get(f"{form_uid}_possui_ta") == "Sim" else g("TRANSTORNO_APRENDIZAGEM")
+        laudo_med = st.session_state.get(f"{form_uid}_laudo_med", g("POSSUI_LAUDO_MEDICO", "Não"))
+        tipo_sangue = st.session_state.get(f"{form_uid}_sangue", g("TIPO_SANGUINEO", "Não informado"))
+        asmatico = st.session_state.get(f"{form_uid}_asma", g("EH_ASMATICO", "Não"))
+        usa_insulina = st.session_state.get(f"{form_uid}_insulina", g("FAZ_USO_INSULINA", "Não"))
+        p_alergia = st.session_state.get(f"{form_uid}_alergia_s", g("POSSUI_ALERGIA", "Não"))
+        q_alergia = st.session_state.get(f"{form_uid}_alergia_q", g("QUAL_ALERGIA")) if p_alergia == "Sim" else ""
+        p_rest = st.session_state.get(f"{form_uid}_rest_s", g("POSSUI_RESTRICAO_ALIMENTAR", "Não"))
+        q_rest = st.session_state.get(f"{form_uid}_rest_q", g("QUAL_RESTRICAO_ALIMENTAR")) if p_rest == "Sim" else ""
+        p_lac = st.session_state.get(f"{form_uid}_lac_s", g("INTOLERANCIA_LACTOSE", "Não"))
+        q_lac = st.session_state.get(f"{form_uid}_lac_q", g("QUAL_LACTOSE")) if p_lac == "Sim" else ""
+        p_glu = st.session_state.get(f"{form_uid}_glu_s", g("INTOLERANCIA_GLUTEN", "Não"))
+        q_glu = st.session_state.get(f"{form_uid}_glu_q", g("QUAL_GLUTEN")) if p_glu == "Sim" else ""
+        p_hip = st.session_state.get(f"{form_uid}_hip_s", g("HIPERTENSAO_ARTERIAL", "Não"))
+        q_hip = st.session_state.get(f"{form_uid}_hip_q", g("QUAL_HIPERTENSAO")) if p_hip == "Sim" else ""
+        p_obe = st.session_state.get(f"{form_uid}_obe_s", g("APRESENTA_OBESIDADE", "Não"))
+        q_obe = st.session_state.get(f"{form_uid}_obe_q", g("QUAL_OBESIDADE")) if p_obe == "Sim" else ""
+        p_diab = st.session_state.get(f"{form_uid}_diab_s", g("EH_DIABETICO", "Não"))
+        q_diab = st.session_state.get(f"{form_uid}_diab_q", g("QUAL_DIABETES")) if p_diab == "Sim" else ""
+        p_med = st.session_state.get(f"{form_uid}_med_s", g("USA_MEDICAMENTO_CONTROLADO", "Não"))
+
+    # ==========================================
+    # ABA 6 (6/6): PROGRAMAS & TRANSPORTE
+    # ==========================================
+    if etapa_atual == 6:
+        st.subheader("6/6 — Programas Sociais e Socioeducativos")
+        ps1, ps2, ps3, ps4 = st.columns(4)
+        bpc = ps1.selectbox("Atendido pelo BPC?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("ATENDIDO_BPC", "Não")), key=f"{form_uid}_bpc")
+        pbf = ps2.selectbox("Bolsa Família (PBF)?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("ATENDIDO_PBF", "Não")), key=f"{form_uid}_pbf")
+        saberes_eja = ps3.selectbox("Saberes da Terra / EJA?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("PARTICIPA_SABERES_EJA", "Não")), key=f"{form_uid}_eja")
+        peti = ps4.selectbox("Atendido pelo PETI?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("ATENDIDO_PETI", "Não")), key=f"{form_uid}_peti")
+
+        ps5, ps6, ps7, ps8 = st.columns(4)
+        ppl = ps5.selectbox("Aluno PPL?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("ALUNO_PPL", "Não")), key=f"{form_uid}_ppl")
+        psico = ps6.selectbox("Reeducação Psicomotora?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("REEDUCACAO_PSICOMOTORA", "Não")), key=f"{form_uid}_psico")
+        jovem_apr = ps7.selectbox("Jovem Aprendiz?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("PROGRAMA_JOVEM_APRENDIZ", "Não")), key=f"{form_uid}_ja")
+        polo_esp = ps8.selectbox("Polo Esportivo?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("PARTICIPA_POLO_ESPORTIVO", "Não")), key=f"{form_uid}_polo")
+
+        ps9, ps10 = st.columns([1, 2])
+        cumpre_mse = ps9.selectbox("Cumpre Medida Socioeducativa (MSE)?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("CUMPRE_MSE", "Não")), key=f"{form_uid}_mse")
+        if cumpre_mse == "Sim":
+            op_mse = opcoes_com_valor([
+                "",
+                "PSC (Prestação de Serviço à Comunidade)",
+                "Internação",
+                "Semiliberdade",
+                "LA (Liberdade Assistida)",
+                "Internação Provisória"
+            ], g("TIPO_MSE"))
+            tipo_mse = ps10.selectbox("Tipo de MSE", op_mse, index=idx_opt(op_mse, g("TIPO_MSE")), key=f"{form_uid}_tipo_mse")
+        else:
+            tipo_mse = ""
+
+        st.divider()
+        st.subheader("Transporte Escolar")
+        tr1, tr2 = st.columns(2)
+        mun_trans = tr1.selectbox("Município oferece transporte?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("MUNICIPIO_OFERECE_TRANSPORTE", "Não")), key=f"{form_uid}_mun_trans")
+        util_trans = tr2.selectbox("Utiliza Transporte Escolar?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("UTILIZA_TRANSPORTE_ESCOLAR", "Não")), key=f"{form_uid}_util_trans")
+
+        if util_trans == "Sim" or mun_trans == "Sim":
+            tr3, tr4 = st.columns(2)
+            op_poder = opcoes_com_valor(["", "Estadual", "Municipal"], g("PODER_PUBLICO_TRANSPORTE"))
+            poder_pub = tr3.selectbox("Poder Público Responsável", op_poder, index=idx_opt(op_poder, g("PODER_PUBLICO_TRANSPORTE")), key=f"{form_uid}_poder_pub")
+
+            op_percurso = opcoes_com_valor([
+                "", "Zona Rural/Urbana", "Zona Urbana/Rural", "Zona Rural/Rural", "Zona Urbana/Urbana"
+            ], g("PERCURSO_TRANSPORTE"))
+            percurso = tr4.selectbox("Percurso / Rota", op_percurso, index=idx_opt(op_percurso, g("PERCURSO_TRANSPORTE")), key=f"{form_uid}_percurso")
+
+            op_veic = [
+                "Rodoviário – Vans/Kombis",
+                "Rodoviário – Micro-ônibus",
+                "Rodoviário – Ônibus",
+                "Rodoviário – Bicicleta",
+                "Rodoviário – Tração Animal",
+                "Rodoviário – Outro",
+                "Ferroviário – Trem/Metrô",
+                "Aquaviário/Embarcação – Capacidade de até 5 Alunos",
+                "Aquaviário/Embarcação – Capacidade entre 5 a 15 Alunos",
+                "Aquaviário/Embarcação – Capacidade entre 15 a 35 Alunos",
+                "Aquaviário/Embarcação – Capacidade acima de 35 Alunos"
+            ]
+            tipo_veic = multiselect_com_outro(st, "Tipo de Veículo de Transporte", op_veic, g("TIPO_VEICULO_TRANSPORTE"), "veic")
+        else:
+            poder_pub = ""
+            percurso = ""
+            tipo_veic = ""
+
+        st.divider()
+        confirmou_revisao = st.checkbox(
+            "✅ Confirmo que revisei todas as 6 abas da ficha de matrícula antes de salvar.",
+            key=f"chk_rev_{form_uid}_{protocolo_final}"
+        )
+    else:
+        bpc = st.session_state.get(f"{form_uid}_bpc", g("ATENDIDO_BPC", "Não"))
+        pbf = st.session_state.get(f"{form_uid}_pbf", g("ATENDIDO_PBF", "Não"))
+        saberes_eja = st.session_state.get(f"{form_uid}_eja", g("PARTICIPA_SABERES_EJA", "Não"))
+        peti = st.session_state.get(f"{form_uid}_peti", g("ATENDIDO_PETI", "Não"))
+        ppl = st.session_state.get(f"{form_uid}_ppl", g("ALUNO_PPL", "Não"))
+        psico = st.session_state.get(f"{form_uid}_psico", g("REEDUCACAO_PSICOMOTORA", "Não"))
+        jovem_apr = st.session_state.get(f"{form_uid}_ja", g("PROGRAMA_JOVEM_APRENDIZ", "Não"))
+        polo_esp = st.session_state.get(f"{form_uid}_polo", g("PARTICIPA_POLO_ESPORTIVO", "Não"))
+        cumpre_mse = st.session_state.get(f"{form_uid}_mse", g("CUMPRE_MSE", "Não"))
+        tipo_mse = st.session_state.get(f"{form_uid}_tipo_mse", g("TIPO_MSE")) if cumpre_mse == "Sim" else ""
+        mun_trans = st.session_state.get(f"{form_uid}_mun_trans", g("MUNICIPIO_OFERECE_TRANSPORTE", "Não"))
+        util_trans = st.session_state.get(f"{form_uid}_util_trans", g("UTILIZA_TRANSPORTE_ESCOLAR", "Não"))
+        if util_trans == "Sim" or mun_trans == "Sim":
+            poder_pub = st.session_state.get(f"{form_uid}_poder_pub", g("PODER_PUBLICO_TRANSPORTE"))
+            percurso = st.session_state.get(f"{form_uid}_percurso", g("PERCURSO_TRANSPORTE"))
+            tipo_veic = ", ".join(st.session_state.get(f"{form_uid}_veic_ms", [])) or g("TIPO_VEICULO_TRANSPORTE")
+        else:
+            poder_pub = ""
+            percurso = ""
+            tipo_veic = ""
+        confirmou_revisao = st.session_state.get(f"chk_rev_{form_uid}_{protocolo_final}", False)
+
+    st.divider()
+    nav1, nav2, nav3, nav4 = st.columns([1.2, 1.5, 1.5, 1.2])
+
+    if nav1.button("⬅️ Etapa Anterior", disabled=(etapa_atual == 1), key=f"{form_uid}_btn_ant", use_container_width=True):
+        st.session_state[etapa_key] = etapa_atual - 1
+        st.rerun()
+
+    clicou_rascunho = nav2.button(
+        "💾 Salvar Rascunho Parcial",
+        help="Grava o progresso atual na planilha para evitar perda em caso de queda de energia.",
+        key=f"{form_uid}_btn_rascunho",
+        use_container_width=True
+    )
+
+    if etapa_atual == 6:
+        clicou_salvar = nav3.button(texto_botao, type="primary", key=f"{form_uid}_btn_salvar", use_container_width=True)
+    else:
+        clicou_salvar = False
+        nav3.info(f"Etapa {etapa_atual}/6 • Avance até 6/6 para finalizar")
+
+    if nav4.button("Próxima Etapa ➡️", disabled=(etapa_atual == 6), key=f"{form_uid}_btn_prox", use_container_width=True):
+        st.session_state[etapa_key] = etapa_atual + 1
+        st.rerun()
+
+    return {
+        "ID EDUCACENSO": str(id_educacenso).strip(),
+        "TURMA": str(turma_ant).strip().upper(),
+        "TURNO": str(turno_ant).strip().upper(),
+        "NOME DO ALUNO": str(nome_aluno).strip().upper(),
+        "CPF": formatar_cpf(cpf_aluno),
+        "DATA NASCIMENTO": formatar_data_br(data_nasc),
+        "IDADE": idade_calc,
+        "NOME DA MÃE": str(nome_mae).strip().upper(),
+        "SITUAÇÃO": situacao,
+        "Data da Confirmação": data_conf_prev,
+        "TURNO Q VAI ESTURDAR": turno_estudar,
+        "Protocolo de Atendimento": protocolo_final,
+        "NO SIGEP": no_sigep,
+        "NIS_ALUNO": str(nis_aluno).strip(),
+        "EH_GEMEO": eh_gemeo,
+        "SEXO": sexo,
+        "GENERO": str(genero).strip(),
+        "USA_PRE_NOME_SOCIAL": usa_social,
+        "PRE_NOME_SOCIAL": str(pre_nome).strip().upper() if usa_social == "Sim" else "",
+        "RACA_COR": raca_cor,
+        "ETNIA_POVO": str(etnia_povo).strip().upper() if raca_cor == "Indígena" else "",
+        "NOME_RESPONSAVEL": str(nome_resp).strip().upper(),
+        "EMAIL_RESPONSAVEL": str(email_resp).strip().lower(),
+        "PARENTESCO_RESPONSAVEL": str(parentesco).strip().upper(),
+        "CPF_MAE": formatar_cpf(cpf_mae),
+        "PROFISSAO_MAE": str(prof_mae).strip().upper(),
+        "NOME_PAI": str(nome_pai).strip().upper(),
+        "CPF_PAI": formatar_cpf(cpf_pai),
+        "PROFISSAO_PAI": str(prof_pai).strip().upper(),
+        "NACIONALIDADE": nacionalidade,
+        "PAIS_ORIGEM": str(pais_origem).strip().upper(),
+        "CIDADE_NASCIMENTO": str(cidade_nasc).strip().upper(),
+        "ESTADO_NASCIMENTO": str(estado_nasc).strip().upper(),
+        "COMUNIDADE_QUILOMBOLA": com_quil,
+        "COMUNIDADE_RIBEIRINHA": com_rib,
+        "COMUNIDADE_INDIGENA": com_ind,
+        "POSSUI_IDENTIDADE": possui_rg,
+        "NUMERO_IDENTIDADE": str(num_rg).strip() if possui_rg == "Sim" else "",
+        "COMPLEMENTO_IDENTIDADE": str(comp_rg).strip() if possui_rg == "Sim" else "",
+        "ORGAO_EMISSOR_RG": str(orgao_rg).strip().upper() if possui_rg == "Sim" else "",
+        "UF_RG": str(uf_rg).strip().upper() if possui_rg == "Sim" else "",
+        "DATA_EXPEDICAO_RG": formatar_data_br(data_exp_rg) if possui_rg == "Sim" else "",
+        "TIPO_CERTIDAO": tipo_cert,
+        "NUMERO_CERTIDAO": str(num_cert).strip(),
+        "LIVRO_CERTIDAO": str(livro_cert).strip(),
+        "FOLHA_CERTIDAO": str(folha_cert).strip(),
+        "DATA_EMISSAO_CERTIDAO": formatar_data_br(data_cert),
+        "MATRICULA_REGISTRO_CIVIL": str(mat_civil).strip(),
+        "NOME_CARTORIO": str(nome_cart).strip().upper(),
+        "MUNICIPIO_CARTORIO": str(mun_cart).strip().upper(),
+        "UF_CARTORIO": str(uf_cart).strip().upper(),
+        "LOCALIZACAO_ZONA": zona,
+        "ENDERECO": str(endereco).strip().upper(),
+        "NUMERO_RESIDENCIA": str(num_res).strip(),
+        "COMPLEMENTO_ENDERECO": str(comp_end).strip().upper(),
+        "CEP": formatar_cep(cep),
+        "BAIRRO": str(bairro).strip().upper(),
+        "MUNICIPIO_ENDERECO": str(mun_end).strip().upper(),
+        "UNIDADE_CONSUMIDORA": str(uc_energia).strip(),
+        "CONTATO_1": formatar_telefone(contato_1),
+        "CONTATO_2": formatar_telefone(contato_2),
+        "MAO_ESCRITA": mao,
+        "NECESSITA_AEE": nec_aee,
+        "APOIO_PEDAGOGICO_TIPO": str(apoio_tipo).strip(),
+        "POSSUI_DEFICIENCIA": possui_def,
+        "TIPO_DEFICIENCIA": str(tipo_def).strip(),
+        "TRANSTORNO_GLOBAL_DESENV": str(tgd).strip(),
+        "ALTAS_HABILIDADES": str(altas_hab).strip(),
+        "TRANSTORNO_APRENDIZAGEM": str(transt_apr).strip(),
+        "POSSUI_LAUDO_MEDICO": laudo_med,
+        "TIPO_SANGUINEO": tipo_sangue,
+        "POSSUI_ALERGIA": p_alergia,
+        "QUAL_ALERGIA": str(q_alergia).strip(),
+        "POSSUI_RESTRICAO_ALIMENTAR": p_rest,
+        "QUAL_RESTRICAO_ALIMENTAR": str(q_rest).strip(),
+        "INTOLERANCIA_LACTOSE": p_lac,
+        "QUAL_LACTOSE": str(q_lac).strip(),
+        "INTOLERANCIA_GLUTEN": p_glu,
+        "QUAL_GLUTEN": str(q_glu).strip(),
+        "HIPERTENSAO_ARTERIAL": p_hip,
+        "QUAL_HIPERTENSAO": str(q_hip).strip(),
+        "APRESENTA_OBESIDADE": p_obe,
+        "QUAL_OBESIDADE": str(q_obe).strip(),
+        "EH_DIABETICO": p_diab,
+        "QUAL_DIABETES": str(q_diab).strip(),
+        "FAZ_USO_INSULINA": usa_insulina,
+        "EH_ASMATICO": asmatico,
+        "USA_MEDICAMENTO_CONTROLADO": p_med,
+        "QUAL_MEDICAMENTO_CONTROLADO": str(q_med).strip(),
+        "ATENDIDO_BPC": bpc,
+        "ATENDIDO_PBF": pbf,
+        "PARTICIPA_SABERES_EJA": saberes_eja,
+        "ATENDIDO_PETI": peti,
+        "ALUNO_PPL": ppl,
+        "REEDUCACAO_PSICOMOTORA": psico,
+        "PROGRAMA_JOVEM_APRENDIZ": jovem_apr,
+        "PARTICIPA_POLO_ESPORTIVO": polo_esp,
+        "CUMPRE_MSE": cumpre_mse,
+        "TIPO_MSE": str(tipo_mse).strip(),
+        "MUNICIPIO_OFERECE_TRANSPORTE": mun_trans,
+        "PODER_PUBLICO_TRANSPORTE": poder_pub,
+        "UTILIZA_TRANSPORTE_ESCOLAR": util_trans,
+        "PERCURSO_TRANSPORTE": str(percurso).strip(),
+        "TIPO_VEICULO_TRANSPORTE": str(tipo_veic).strip(),
+        "PROCEDENCIA_OUTRA_REDE": proc_outra,
+        "NOME_ESCOLA_ANTERIOR": str(escola_ant).strip().upper(),
+        "NIVEL_ENSINO": nivel_ensino,
+        "SERIE_ETAPA_SEMESTRE": str(serie_etapa).strip(),
+        "ANO_ATUAL": str(ano_atual).strip(),
+        "SERIE_ATUAL": str(serie_atual).strip(),
+        "CURSO_ATUAL": str(curso_atual).strip(),
+        "TURNO_ATUAL": str(turno_atual).strip().upper(),
+        "TURMA_ATUAL": str(turma_atual).strip().upper(),
+        "PROCEDENCIA_ATUAL": str(proc_atual).strip().upper(),
+        "SITUACAO_MATRICULA_FICHA": str(sit_ficha).strip().upper(),
+        "_CLICOU_SALVAR": clicou_salvar,
+        "_CLICOU_RASCUNHO": clicou_rascunho,
+        "_CONFIRMOU_REVISAO": confirmou_revisao
+    }
+
+try:
+    spreadsheet = conectar_planilha()
+    sheet = spreadsheet.sheet1
+    df = carregar_dados_planilha()
+    vagas_turnos = carregar_vagas_turnos()
+except Exception as e:
+    st.error(f"❌ Erro ao conectar com a planilha: {e}")
+    st.stop()
+
+fuso_br = timezone(timedelta(hours=-3))
+agora_br = datetime.now(fuso_br)
+hoje_br = agora_br.strftime("%d/%m/%Y")
+data_hora_br = agora_br.strftime("%d/%m/%Y %H:%M:%S")
+
+top1, top2, top3 = st.columns([4.5, 1.1, 1])
+top1.title("🎓 Sistema de Matrícula Escolar — E.E. Raimundo Ribeiro da Costa")
+top2.write("")
+if top2.button("🔄 Sincronizar Base", help="Atualiza dados salvos por outros computadores", use_container_width=True):
+    st.cache_data.clear()
+    st.rerun()
+top3.write("")
+if top3.button("🚪 Sair", help="Encerrar sessão do sistema", use_container_width=True):
+    for k in list(st.session_state.keys()):
+        del st.session_state[k]
+    st.rerun()
+
+total_geral = len(df)
+sit_norm = df["SITUAÇÃO"].astype(str).str.strip().str.upper()
+mask_conf = sit_norm == "CONFIRMADA"
+total_confirmados = int(mask_conf.sum())
+total_pendentes = total_geral - total_confirmados
+
+turno_novo = df["TURNO Q VAI ESTURDAR"].astype(str).str.strip().str.upper()
+turno_ant = df["TURNO"].astype(str).str.strip().str.upper()
+turno_efetivo = turno_novo.where(turno_novo != "", turno_ant)
+
+total_vagas_ofertadas = sum(vagas_turnos.values())
+total_vagas_restantes = total_vagas_ofertadas - total_confirmados
+
+m1, m2, m3, m4 = st.columns(4)
+m1.metric("👥 Total Geral de Alunos", total_geral)
+m2.metric("✅ Total Confirmados", total_confirmados)
+m3.metric("⏳ Total Pendentes", total_pendentes)
+m4.metric(
+    "🪑 Vagas Restantes (Geral)",
+    total_vagas_restantes if total_vagas_ofertadas > 0 else "Não definidas",
+    delta=f"De {total_vagas_ofertadas} vagas ofertadas" if total_vagas_ofertadas > 0 else "Configure abaixo",
+    delta_color="off" if total_vagas_ofertadas == 0 else ("normal" if total_vagas_restantes > 0 else "inverse")
+)
+
+t1, t2, t3 = st.columns(3)
+for col, nome_turno, icone in [(t1, "MANHÃ", "🌅"), (t2, "TARDE", "☀️"), (t3, "NOITE", "🌙")]:
+    mask_t = turno_efetivo == nome_turno
+    conf_t = int((mask_t & mask_conf).sum())
+    pend_t = int((mask_t & ~mask_conf).sum())
+    vagas_tot_t = vagas_turnos.get(nome_turno, 0)
+    vagas_rest_t = vagas_tot_t - conf_t
+
+    if vagas_tot_t > 0:
+        texto_vagas = f"\n\n🪑 Vagas: **{vagas_tot_t}** | Restantes: **{vagas_rest_t}**"
+        if vagas_rest_t <= 0:
+            col.error(f"{icone} **{nome_turno}** — Confirmados: **{conf_t}** | Pendentes: **{pend_t}**{texto_vagas} ⚠️ (ESGOTADAS)")
+        else:
+            col.info(f"{icone} **{nome_turno}** — Confirmados: **{conf_t}** | Pendentes: **{pend_t}**{texto_vagas}")
+    else:
+        col.info(f"{icone} **{nome_turno}** — Confirmados: **{conf_t}** | Pendentes: **{pend_t}**\n\n🪑 Vagas: *Não configuradas*")
+
+with st.expander("⚙️ Definir / Alterar Quantidade de Vagas por Turno", expanded=(total_vagas_ofertadas == 0)):
+    with st.form("form_config_vagas"):
+        cv1, cv2, cv3, cv4 = st.columns([2, 2, 2, 1.5])
+        inp_manha = cv1.number_input("🌅 Total de Vagas — MANHÃ", min_value=0, step=1, value=int(vagas_turnos.get("MANHÃ", 0)))
+        inp_tarde = cv2.number_input("☀️ Total de Vagas — TARDE", min_value=0, step=1, value=int(vagas_turnos.get("TARDE", 0)))
+        inp_noite = cv3.number_input("🌙 Total de Vagas — NOITE", min_value=0, step=1, value=int(vagas_turnos.get("NOITE", 0)))
+        cv4.write("")
+        cv4.write("")
+        if cv4.form_submit_button("💾 Salvar Vagas", type="primary", use_container_width=True):
+            salvar_vagas_turnos(spreadsheet, inp_manha, inp_tarde, inp_noite)
+            st.cache_data.clear()
+            st.rerun()
+
+st.divider()
+
+aba_atendimento, aba_comprovantes, aba_relatorios = st.tabs([
+    "🔍 Atendimento e Ficha de Matrícula",
+    "🧾 Reimprimir Comprovante / Ficha (.docx)",
+    "📊 Relatórios e Pendentes por Turma"
+])
+
+with aba_atendimento:
+    if "campo_busca" not in st.session_state:
+        st.session_state["campo_busca"] = ""
+    if st.session_state.get("limpar_busca"):
+        st.session_state["campo_busca"] = ""
+        st.session_state["limpar_busca"] = False
+    if st.session_state.get("msg_sucesso"):
+        st.success(st.session_state["msg_sucesso"])
+        st.session_state["msg_sucesso"] = ""
+    if st.session_state.get("dados_ultimo_comp"):
+        d_comp = st.session_state["dados_ultimo_comp"]
+        with st.expander("🧾 Comprovante e Ficha do Último Atendimento (Pronto para Imprimir/Baixar)", expanded=True):
+            exibir_comprovante_e_ficha(d_comp, chave_unica="ultimo")
+
+    busca = st.text_input("🔍 Pesquisar aluno por Nome (com ou sem acento) ou CPF:", key="campo_busca").strip()
+
+    if busca:
+        busca_sem_acento = remover_acentos(busca)
+        busca_digitos = limpar_digitos(busca)
+        nomes_norm = df["NOME DO ALUNO"].apply(remover_acentos)
+        mask_nome = nomes_norm.str.contains(re.escape(busca_sem_acento), na=False)
+        cpf_planilha_digitos = df["CPF"].apply(limpar_digitos)
+        mask_cpf = cpf_planilha_digitos.str.contains(busca_digitos, na=False) if busca_digitos else pd.Series(False, index=df.index)
+        resultados = df[mask_nome | mask_cpf]
+
+        if not resultados.empty:
+            st.success(f"{len(resultados)} aluno(s) encontrado(s).")
+            opcoes = resultados.index.tolist()
+            indice_escolhido = st.selectbox(
+                "Selecione o aluno:",
+                opcoes,
+                format_func=lambda idx: f"{df.loc[idx, 'NOME DO ALUNO']} | Mãe: {df.loc[idx, 'NOME DA MÃE'] or 'Não informada'} | CPF: {formatar_cpf(df.loc[idx, 'CPF']) or 'Sem CPF'} (Turma: {df.loc[idx, 'TURMA']})"
+            )
+            aluno_dict = df.loc[indice_escolhido].to_dict()
+            uid_aluno = f"edit_{int(aluno_dict['_LINHA_SHEET'])}"
+
+            dados_form = renderizar_formulario_ficha(
+                aluno_dict, agora_br, hoje_br, df,
+                is_novo=False,
+                texto_botao="💾 Salvar Ficha Completa e Gerar Word",
+                form_uid=uid_aluno
+            )
+
+            if dados_form["_CLICOU_RASCUNHO"] or dados_form["_CLICOU_SALVAR"]:
+                eh_rascunho = dados_form["_CLICOU_RASCUNHO"]
+                if not eh_rascunho and not dados_form["_CONFIRMOU_REVISAO"]:
+                    st.warning("⚠️ Antes de finalizar, marque a caixa de confirmação de revisão na Etapa 6/6.")
+                elif not dados_form["NOME DO ALUNO"]:
+                    st.error("❌ O campo Nome Completo do Aluno é obrigatório.")
+                elif dados_form["CPF"] and not validar_cpf(dados_form["CPF"]):
+                    st.error("❌ O CPF do aluno informado é inválido.")
+                elif dados_form["CPF_MAE"] and not validar_cpf(dados_form["CPF_MAE"]):
+                    st.error("❌ O CPF da mãe informado é inválido.")
+                elif dados_form["CPF_PAI"] and not validar_cpf(dados_form["CPF_PAI"]):
+                    st.error("❌ O CPF do pai informado é inválido.")
+                else:
+                    linha_planilha = int(aluno_dict["_LINHA_SHEET"])
+                    erro_dup = verificar_duplicidade_tempo_real(sheet, dados_form, linha_atual=linha_planilha)
+                    if erro_dup:
+                        st.error(f"🚫 **Bloqueio Anti-Duplicidade:** {erro_dup}")
+                    else:
+                        sit_ant = str(aluno_dict.get("SITUAÇÃO", "")).strip().upper()
+                        if dados_form["SITUAÇÃO"] == "CONFIRMADA" and sit_ant != "CONFIRMADA":
+                            dados_form["Data da Confirmação"] = hoje_br
+
+                        valores_limpos = [
+                            "" if pd.isna(dados_form.get(col, "")) or dados_form.get(col) is None else str(dados_form.get(col, ""))
+                            for col in TODAS_COLUNAS
+                        ]
+                        ultima_celula = rowcol_to_a1(linha_planilha, len(valores_limpos))
+                        sheet.update(
+                            range_name=f"A{linha_planilha}:{ultima_celula}",
+                            values=[valores_limpos],
+                            value_input_option="USER_ENTERED"
+                        )
+                        st.cache_data.clear()
+
+                        if eh_rascunho:
+                            st.success(f"💾 Rascunho de **{dados_form['NOME DO ALUNO']}** salvo com segurança na planilha!")
+                        else:
+                            texto_comp = gerar_texto_comprovante(
+                                dados_form["NOME DO ALUNO"], dados_form["CPF"], dados_form["TURMA"],
+                                dados_form["TURNO Q VAI ESTURDAR"], dados_form["SITUAÇÃO"],
+                                dados_form["Data da Confirmação"], dados_form["Protocolo de Atendimento"],
+                                dados_form["NO SIGEP"]
+                            )
+                            salvar_comprovante_planilha(
+                                spreadsheet, dados_form["Protocolo de Atendimento"], data_hora_br,
+                                dados_form["NOME DO ALUNO"], dados_form["CPF"], dados_form["TURMA"],
+                                dados_form["TURNO Q VAI ESTURDAR"], dados_form["SITUAÇÃO"],
+                                dados_form["NO SIGEP"], texto_comp
+                            )
+                            st.session_state["dados_ultimo_comp"] = dados_form
+                            st.session_state["msg_sucesso"] = f"✅ Ficha de {dados_form['NOME DO ALUNO']} salva! Protocolo: {dados_form['Protocolo de Atendimento']}"
+                            st.session_state["limpar_busca"] = True
+                            st.rerun()
+        else:
+            st.warning("⚠️ Aluno não encontrado no banco de dados. Preencha a Ficha de Matrícula abaixo:")
+            turmas_existentes = sorted([
+                t for t in df["TURMA"].unique().tolist()
+                if str(t).strip() != "" and str(t).strip().upper() != "NÃO PACTUADO"
+            ])
+            dados_iniciais_novo = {
+                "NOME DO ALUNO": "" if busca_digitos else busca.upper(),
+                "CPF": formatar_cpf(busca) if busca_digitos else "",
+                "SITUAÇÃO": "CONFIRMADA",
+                "NO SIGEP": "PENDENTE"
+            }
+
+            dados_form = renderizar_formulario_ficha(
+                dados_iniciais_novo, agora_br, hoje_br, df,
+                is_novo=True,
+                turmas_existentes=turmas_existentes,
+                texto_botao="💾 Cadastrar Aluno e Gerar Ficha Word",
+                form_uid="novo_aluno"
+            )
+
+            if dados_form["_CLICOU_RASCUNHO"] or dados_form["_CLICOU_SALVAR"]:
+                eh_rascunho = dados_form["_CLICOU_RASCUNHO"]
+                if not eh_rascunho and not dados_form["_CONFIRMOU_REVISAO"]:
+                    st.warning("⚠️ Antes de finalizar, marque a caixa de confirmação de revisão na Etapa 6/6.")
+                elif not dados_form["NOME DO ALUNO"]:
+                    st.error("❌ O campo Nome Completo do Aluno é obrigatório.")
+                elif dados_form["CPF"] and not validar_cpf(dados_form["CPF"]):
+                    st.error("❌ O CPF do aluno informado é inválido.")
+                elif dados_form["CPF_MAE"] and not validar_cpf(dados_form["CPF_MAE"]):
+                    st.error("❌ O CPF da mãe informado é inválido.")
+                elif dados_form["CPF_PAI"] and not validar_cpf(dados_form["CPF_PAI"]):
+                    st.error("❌ O CPF do pai informado é inválido.")
+                else:
+                    erro_dup = verificar_duplicidade_tempo_real(sheet, dados_form, linha_atual=None)
+                    if erro_dup:
+                        st.error(f"🚫 **Bloqueio Anti-Duplicidade:** {erro_dup} Clique em 'Sincronizar Base' no topo para carregar o cadastro.")
+                    else:
+                        if eh_rascunho and not dados_form["SITUAÇÃO"]:
+                            dados_form["SITUAÇÃO"] = "PENDENTE"
+                        valores_limpos = [
+                            "" if pd.isna(dados_form.get(col, "")) or dados_form.get(col) is None else str(dados_form.get(col, ""))
+                            for col in TODAS_COLUNAS
+                        ]
+                        proxima_linha = len(sheet.get_all_values()) + 1
+                        ultima_celula = rowcol_to_a1(proxima_linha, len(valores_limpos))
+                        sheet.update(
+                            range_name=f"A{proxima_linha}:{ultima_celula}",
+                            values=[valores_limpos],
+                            value_input_option="USER_ENTERED"
+                        )
+                        st.cache_data.clear()
+
+                        if eh_rascunho:
+                            st.success(f"💾 Rascunho de **{dados_form['NOME DO ALUNO']}** gravado na planilha! Para continuar editando depois, pesquise o nome dele na busca.")
+                        else:
+                            texto_comp = gerar_texto_comprovante(
+                                dados_form["NOME DO ALUNO"], dados_form["CPF"], dados_form["TURMA"],
+                                dados_form["TURNO Q VAI ESTURDAR"], dados_form["SITUAÇÃO"],
+                                dados_form["Data da Confirmação"], dados_form["Protocolo de Atendimento"],
+                                dados_form["NO SIGEP"]
+                            )
+                            salvar_comprovante_planilha(
+                                spreadsheet, dados_form["Protocolo de Atendimento"], data_hora_br,
 
