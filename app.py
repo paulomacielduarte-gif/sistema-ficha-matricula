@@ -818,6 +818,13 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
         nivel_ensino = st.session_state.get(f"{form_uid}_nivel", g("NIVEL_ENSINO"))
         serie_etapa = st.session_state.get(f"{form_uid}_serie_etapa", g("SERIE_ETAPA_SEMESTRE"))
         ano_atual = st.session_state.get(f"{form_uid}_ano_atual", g("ANO_ATUAL", str(agora_br.year)))
+        serie_atual = st.session_state.get(f"{form_uid}_serie_atual", g("SERIE_ATUAL"))
+        curso_atual = st.session_state.get(f"{form_uid}_curso_atual", g("CURSO_ATUAL"))
+        turno_atual = st.session_state.get(f"{form_uid}_turno_atual", g("TURNO_ATUAL"))
+        turma_atual = st.session_state.get(f"{form_uid}_turma_atual", g("TURMA_ATUAL"))
+        proc_atual = st.session_state.get(f"{form_uid}_proc_atual", g("PROCEDENCIA_ATUAL"))
+        sit_ficha = st.session_state.get(f"{form_uid}_sit_ficha", g("SITUACAO_MATRICULA_FICHA"))
+
 
     # ==========================================
     # ABA 2 (2/6): IDENTIFICAÇÃO & FILIAÇÃO
