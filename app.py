@@ -983,6 +983,18 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
             num_cert = ca1.text_input("Nº da Certidão", value=g("NUMERO_CERTIDAO"), key=f"{form_uid}_num_cert")
             livro_cert = ca2.text_input("Livro", value=g("LIVRO_CERTIDAO"), key=f"{form_uid}_livro_cert")
             folha_cert = ca3.text_input("Folha", value=g("FOLHA_CERTIDAO"), key=f"{form_uid}_folha_cert")
+            
+        ct1, ct2, ct3, ct4 = st.columns([2, 1.5, 0.7, 1.2])
+        nome_cart = ct1.text_input("Nome do Cartório de Registro", value=g("NOME_CARTORIO"), key=f"{form_uid}_nome_cart")
+        mun_cart = ct2.text_input("Município do Cartório", value=g("MUNICIPIO_CARTORIO"), key=f"{form_uid}_mun_cart")
+        uf_cart = ct3.text_input("UF do Cartório", value=g("UF_CARTORIO", "PA"), key=f"{form_uid}_uf_cart")
+        data_cert = ct4.text_input(
+            "Data da Emissão da Certidão",
+            key=f"{form_uid}_data_cert",
+            on_change=aplicar_mascara_key,
+            args=(f"{form_uid}_data_cert", formatar_data_br)
+        )
+            
 
     # ==========================================
     # ABA 4 (4/6): ENDEREÇO & CONTATOS
