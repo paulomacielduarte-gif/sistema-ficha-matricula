@@ -190,6 +190,8 @@ def formatar_cpf(valor):
     digitos = limpar_digitos(valor)
     if not digitos:
         return ""
+    if 8 <= len(digitos) < 11:
+        digitos = digitos.zfill(11)
     if len(digitos) <= 3:
         return digitos
     if len(digitos) <= 6:
@@ -198,6 +200,7 @@ def formatar_cpf(valor):
         return f"{digitos[:3]}.{digitos[3:6]}.{digitos[6:]}"
     digitos = digitos[:11]
     return f"{digitos[:3]}.{digitos[3:6]}.{digitos[6:9]}-{digitos[9:]}"
+
 
 def validar_cpf(cpf_str):
     digitos = limpar_digitos(cpf_str)
