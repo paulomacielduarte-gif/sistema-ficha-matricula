@@ -1120,6 +1120,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
             altas_hab = multiselect_com_outro(
                 ed6, "Altas Habilidades / Superdotação",
                 [
+                    "Altas Habilidades / Superdotação",
                     "Intelectual / Acadêmica", "Criativa / Produtiva", "Liderança",
                     "Artes (Visuais, Música, Dança, Teatro)", "Psicomotora"
                 ],
