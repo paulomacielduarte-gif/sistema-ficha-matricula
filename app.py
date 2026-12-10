@@ -1,4 +1,8 @@
 import streamlit as st
+_orig_selectbox = st.selectbox
+_orig_multiselect = st.multiselect
+st.selectbox = lambda *a, **kw: _orig_selectbox(*a, **{**{"placeholder": "Selecione..."}, **kw})
+st.multiselect = lambda *a, **kw: _orig_multiselect(*a, **{**{"placeholder": "Selecione..."}, **kw})
 import streamlit.components.v1 as components
 import gspread
 from gspread.utils import rowcol_to_a1
