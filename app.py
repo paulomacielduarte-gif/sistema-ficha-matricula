@@ -703,6 +703,10 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
 
     etapa_atual = st.session_state[etapa_key]
     st.progress(etapa_atual / 6.0, text=f"**Progresso do Preenchimento: Etapa {etapa_atual}/6 — {nomes_etapas[etapa_atual - 1]}**")
+    def mudar_etapa(nova_etapa):
+        st.session_state[etapa_key] = nova_etapa
+        st.session_state[f"{form_uid}_nav_radio"] = nova_etapa
+
 
     escolha_etapa = st.radio(
         "Navegação Rápida entre Abas:",
@@ -1309,10 +1313,15 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
     st.divider()
     nav1, nav2, nav3, nav4 = st.columns([1.2, 1.5, 1.5, 1.2])
 
-    if nav1.button("⬅️ Etapa Anterior", disabled=(etapa_atual == 1), key=f"{form_uid}_btn_ant", use_container_width=True):
-        st.session_state[etapa_key] = etapa_atual - 1
-        st.session_state[f"{form_uid}_nav_radio"] = etapa_atual - 1
-        st.rerun()
+       nav1.button(
+        "⬅️ Etapa Anterior",
+        disabled=(etapa_atual == 1),
+        key=f"{form_uid}_btn_ant",
+        on_click=mudar_etapa,
+        args=(etapa_atual - 1,),
+        use_container_width=True
+    )
+
 
     clicou_rascunho = nav2.button(
         "💾 Salvar Rascunho Parcial",
@@ -1326,10 +1335,14 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
     else:
         clicou_salvar = False
         nav3.info(f"Etapa {etapa_atual}/6 • Avance até 6/6 para finalizar")
-    if nav4.button("Próxima Etapa ➡️", disabled=(etapa_atual == 6), key=f"{form_uid}_btn_prox", use_container_width=True):
-        st.session_state[etapa_key] = etapa_atual + 1
-        st.session_state[f"{form_uid}_nav_radio"] = etapa_atual + 1
-        st.rerun()
+       nav4.button(
+        "Próxima Etapa ➡️",
+        disabled=(etapa_atual == 6),
+        key=f"{form_uid}_btn_prox",
+        on_click=mudar_etapa,
+        args=(etapa_atual + 1,),
+        use_container_width=True
+    )
 
 
     cpf_aluno = st.session_state.get(f"{form_uid}_cpf_aluno", formatar_cpf(g("CPF")))
