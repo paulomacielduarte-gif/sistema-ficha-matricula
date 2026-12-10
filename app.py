@@ -1313,7 +1313,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
     st.divider()
     nav1, nav2, nav3, nav4 = st.columns([1.2, 1.5, 1.5, 1.2])
 
-       nav1.button(
+    nav1.button(
         "⬅️ Etapa Anterior",
         disabled=(etapa_atual == 1),
         key=f"{form_uid}_btn_ant",
@@ -1335,7 +1335,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
     else:
         clicou_salvar = False
         nav3.info(f"Etapa {etapa_atual}/6 • Avance até 6/6 para finalizar")
-       nav4.button(
+    nav4.button(
         "Próxima Etapa ➡️",
         disabled=(etapa_atual == 6),
         key=f"{form_uid}_btn_prox",
