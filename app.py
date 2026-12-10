@@ -844,7 +844,9 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
             args=(f"{form_uid}_data_nasc", formatar_data_br)
         )
         idade_calc = calcular_idade(data_nasc, agora_br) or g("IDADE")
-        i5.text_input("Idade (Automática)", value=idade_calc, disabled=True, key=f"{form_uid}_idade_disp")
+        st.session_state[f"{form_uid}_idade_disp"] = idade_calc
+        i5.text_input("Idade (Automática)", disabled=True, key=f"{form_uid}_idade_disp")
+
         sexo = i6.selectbox("Sexo", ["Masculino", "Feminino"], index=idx_opt(["Masculino", "Feminino"], g("SEXO", "Masculino")), key=f"{form_uid}_sexo")
 
         op_genero = opcoes_com_valor(["", "Trans. Masculino", "Trans. Feminino", "Outros"], g("GENERO"))
