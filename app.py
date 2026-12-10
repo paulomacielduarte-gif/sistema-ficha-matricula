@@ -133,6 +133,11 @@ def carregar_dados_planilha():
     spreadsheet = conectar_planilha()
     sheet = spreadsheet.sheet1
     valores_brutos = sheet.get_all_values()
+    if valores_brutos:
+        cabecalho_atual = valores_brutos[0]
+        if len(cabecalho_atual) < TOTAL_COLS or any(str(c).strip() == "" for c in cabecalho_atual[:TOTAL_COLS]):
+            ultima_col_a1 = rowcol_to_a1(1, TOTAL_COLS)
+            sheet.update(range_name=f"A1:{ultima_col_a1}", values=[TODAS_COLUNAS])
     if len(valores_brutos) > 1:
         linhas_padronizadas = []
         for idx, linha in enumerate(valores_brutos[1:], start=2):
