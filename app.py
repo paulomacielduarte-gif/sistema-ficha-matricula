@@ -1309,7 +1309,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
     st.divider()
     nav1, nav2, nav3, nav4 = st.columns([1.2, 1.5, 1.5, 1.2])
 
-     if nav1.button("⬅️ Etapa Anterior", disabled=(etapa_atual == 1), key=f"{form_uid}_btn_ant", use_container_width=True):
+    if nav1.button("⬅️ Etapa Anterior", disabled=(etapa_atual == 1), key=f"{form_uid}_btn_ant", use_container_width=True):
         st.session_state[etapa_key] = etapa_atual - 1
         st.session_state[f"{form_uid}_nav_radio"] = etapa_atual - 1
         st.rerun()
