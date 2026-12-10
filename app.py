@@ -1193,6 +1193,8 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
         p_diab = st.session_state.get(f"{form_uid}_diab_s", g("EH_DIABETICO", "Não"))
         q_diab = st.session_state.get(f"{form_uid}_diab_q", g("QUAL_DIABETES")) if p_diab == "Sim" else ""
         p_med = st.session_state.get(f"{form_uid}_med_s", g("USA_MEDICAMENTO_CONTROLADO", "Não"))
+        q_med = st.session_state.get(f"{form_uid}_med_q", g("QUAL_MEDICAMENTO_CONTROLADO")) if p_med == "Sim" else ""
+
 
     # ==========================================
     # ABA 6 (6/6): PROGRAMAS & TRANSPORTE
