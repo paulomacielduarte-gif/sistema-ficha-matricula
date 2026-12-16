@@ -1214,16 +1214,54 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
         p_alergia, q_alergia = campo_sim_qual_cond(sa1, sa2, "Possui alergia?", "POSSUI_ALERGIA", "QUAL_ALERGIA", "alergia")
         p_rest, q_rest = campo_sim_qual_cond(sa3, sa4, "Restrição alimentar?", "POSSUI_RESTRICAO_ALIMENTAR", "QUAL_RESTRICAO_ALIMENTAR", "rest")
 
+              def campo_sim_lista_cond(col_p, col_q, label_p, col_bd_p, col_bd_q, opcoes_lista, permite_outro, key_prefix):
+            val_p_ini = get_val(col_bd_p, "Não")
+            if val_p_ini not in ["Não", "Sim"]:
+                val_p_ini = "Não"
+            p_val = col_p.selectbox(label_p, ["Não", "Sim"], index=["Não", "Sim"].index(val_p_ini), key=f"p_{key_prefix}")
+            
+            if p_val == "Sim":
+                val_q_ini = str(get_val(col_bd_q, "")).strip()
+                if val_q_ini in opcoes_lista:
+                    idx_q = opcoes_lista.index(val_q_ini)
+                elif val_q_ini != "" and permite_outro:
+                    idx_q = opcoes_lista.index("Outro (digitar)")
+                else:
+                    idx_q = 0
+                
+                sel_q = col_q.selectbox("Qual?", opcoes_lista, index=idx_q, key=f"q_sel_{key_prefix}")
+                if permite_outro and sel_q == "Outro (digitar)":
+                    txt_ini = val_q_ini if val_q_ini not in opcoes_lista else ""
+                    q_val = col_q.text_input("Especifique:", value=txt_ini, key=f"q_txt_{key_prefix}")
+                else:
+                    q_val = sel_q
+            else:
+                col_q.text_input("Qual?", value="", disabled=True, key=f"q_dis_{key_prefix}")
+                q_val = ""
+            return p_val, q_val
+
         sa5, sa6, sa7, sa8 = st.columns([1, 1.5, 1, 1.5])
-        p_lac, q_lac = campo_sim_qual_cond(sa5, sa6, "Intolerância à lactose?", "INTOLERANCIA_LACTOSE", "QUAL_LACTOSE", "lac")
+        p_lac, q_lac = campo_sim_lista_cond(
+            sa5, sa6, "Intolerância à lactose?", "INTOLERANCIA_LACTOSE", "QUAL_LACTOSE",
+            ["Primária", "Secundária", "Congênita", "Outro (digitar)"], True, "lac"
+        )
         p_glu, q_glu = campo_sim_qual_cond(sa7, sa8, "Intolerância ao glúten?", "INTOLERANCIA_GLUTEN", "QUAL_GLUTEN", "glu")
 
         sa9, sa10, sa11, sa12 = st.columns([1, 1.5, 1, 1.5])
-        p_hip, q_hip = campo_sim_qual_cond(sa9, sa10, "Hipertensão arterial?", "HIPERTENSAO_ARTERIAL", "QUAL_HIPERTENSAO", "hip")
-        p_obe, q_obe = campo_sim_qual_cond(sa11, sa12, "Apresenta obesidade?", "APRESENTA_OBESIDADE", "QUAL_OBESIDADE", "obe")
+        p_hip, q_hip = campo_sim_lista_cond(
+            sa9, sa10, "Hipertensão arterial?", "HIPERTENSAO_ARTERIAL", "QUAL_HIPERTENSAO",
+            ["Estágio 1 (Leve)", "Estágio 2 (Moderado)", "Estágio 3 (Grave)", "Outro (digitar)"], True, "hip"
+        )
+        p_obe, q_obe = campo_sim_lista_cond(
+            sa11, sa12, "Apresenta obesidade?", "APRESENTA_OBESIDADE", "QUAL_OBESIDADE",
+            ["Grau 1 (30,0 a 34,9 Kg/m²)", "Grau 2 (35,0 a 39,9 Kg/m²)", "Grau 3 (Grave/Mórbida maior ou igual 40,0 Kg/m²)"], False, "obe"
+        )
 
         sa13, sa14, sa15, sa16 = st.columns([1, 1.5, 1, 1.5])
-        p_diab, q_diab = campo_sim_qual_cond(sa13, sa14, "É diabético?", "EH_DIABETICO", "QUAL_DIABETES", "diab")
+        p_diab, q_diab = campo_sim_lista_cond(
+            sa13, sa14, "É diabético?", "EH_DIABETICO", "QUAL_DIABETES",
+            ["Tipo 1", "Tipo 2", "Tipo 3"], False, "diab"
+        )
         p_med, q_med = campo_sim_qual_cond(sa15, sa16, "Medicamento controlado?", "USA_MEDICAMENTO_CONTROLADO", "QUAL_MEDICAMENTO_CONTROLADO", "med")
 
         st.warning("📌 **OBS.:** Na hora da matrícula é obrigatório a apresentação de Laudo Médico que comprove a Necessidade Nutricional Específica.")
