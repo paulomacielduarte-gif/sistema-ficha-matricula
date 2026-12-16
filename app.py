@@ -1214,13 +1214,13 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
         p_rest, q_rest = campo_sim_qual_cond(sa3, sa4, "Restrição alimentar?", "POSSUI_RESTRICAO_ALIMENTAR", "QUAL_RESTRICAO_ALIMENTAR", "rest")
 
         def campo_sim_lista_cond(col_p, col_q, label_p, col_bd_p, col_bd_q, opcoes_lista, permite_outro, key_prefix):
-            val_p_ini = get_val(col_bd_p, "Não")
+            val_p_ini = str(aluno_dict.get(col_bd_p, "Não") or "Não").strip()
             if val_p_ini not in ["Não", "Sim"]:
                 val_p_ini = "Não"
-            p_val = col_p.selectbox(label_p, ["Não", "Sim"], index=["Não", "Sim"].index(val_p_ini), key=f"p_{key_prefix}")
+            p_val = col_p.selectbox(label_p, ["Não", "Sim"], index=["Não", "Sim"].index(val_p_ini), key=f"{form_uid}_p_{key_prefix}")
             
             if p_val == "Sim":
-                val_q_ini = str(get_val(col_bd_q, "")).strip()
+                val_q_ini = str(aluno_dict.get(col_bd_q, "") or "").strip()
                 if val_q_ini in opcoes_lista:
                     idx_q = opcoes_lista.index(val_q_ini)
                 elif val_q_ini != "" and permite_outro:
@@ -1228,16 +1228,17 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
                 else:
                     idx_q = 0
                 
-                sel_q = col_q.selectbox("Qual?", opcoes_lista, index=idx_q, key=f"q_sel_{key_prefix}")
+                sel_q = col_q.selectbox("Qual?", opcoes_lista, index=idx_q, key=f"{form_uid}_q_sel_{key_prefix}")
                 if permite_outro and sel_q == "Outro (digitar)":
                     txt_ini = val_q_ini if val_q_ini not in opcoes_lista else ""
-                    q_val = col_q.text_input("Especifique:", value=txt_ini, key=f"q_txt_{key_prefix}")
+                    q_val = col_q.text_input("Especifique:", value=txt_ini, key=f"{form_uid}_q_txt_{key_prefix}")
                 else:
                     q_val = sel_q
             else:
-                col_q.text_input("Qual?", value="", disabled=True, key=f"q_dis_{key_prefix}")
+                col_q.text_input("Qual?", value="", disabled=True, key=f"{form_uid}_q_dis_{key_prefix}")
                 q_val = ""
             return p_val, q_val
+
 
         sa5, sa6, sa7, sa8 = st.columns([1, 1.5, 1, 1.5])
         p_lac, q_lac = campo_sim_lista_cond(
