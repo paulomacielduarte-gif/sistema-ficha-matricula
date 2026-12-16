@@ -1214,7 +1214,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
         p_alergia, q_alergia = campo_sim_qual_cond(sa1, sa2, "Possui alergia?", "POSSUI_ALERGIA", "QUAL_ALERGIA", "alergia")
         p_rest, q_rest = campo_sim_qual_cond(sa3, sa4, "Restrição alimentar?", "POSSUI_RESTRICAO_ALIMENTAR", "QUAL_RESTRICAO_ALIMENTAR", "rest")
 
-              def campo_sim_lista_cond(col_p, col_q, label_p, col_bd_p, col_bd_q, opcoes_lista, permite_outro, key_prefix):
+        def campo_sim_lista_cond(col_p, col_q, label_p, col_bd_p, col_bd_q, opcoes_lista, permite_outro, key_prefix):
             val_p_ini = get_val(col_bd_p, "Não")
             if val_p_ini not in ["Não", "Sim"]:
                 val_p_ini = "Não"
