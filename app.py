@@ -736,7 +736,9 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
     }
     for ck, cval in campos_mascara.items():
         full_k = f"{form_uid}_{ck}"
-        if full_k not in st.session_state:
+        if full_k in st.session_state:
+            st.session_state[persist_key][full_k] = st.session_state[full_k]
+        else:
             st.session_state[full_k] = st.session_state[persist_key].get(full_k, cval)
 
     def get_persist(suffix, padrao=""):
