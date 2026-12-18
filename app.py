@@ -768,12 +768,13 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
     etapa_atual = st.session_state[etapa_key]
     st.progress(etapa_atual / 6.0, text=f"**Progresso do Preenchimento: Etapa {etapa_atual}/6 — {nomes_etapas[etapa_atual - 1]}**")
 
-    def mudar_etapa(nova_etapa):
+    def mudar_etapa(nova_etapa, atualizar_radio=True):
         for k_ss, v_ss in list(st.session_state.items()):
             if k_ss.startswith(f"{form_uid}_") and k_ss not in (persist_key, etapa_key, f"{form_uid}_nav_radio", f"{form_uid}_btn_ant", f"{form_uid}_btn_prox", f"{form_uid}_btn_rascunho", f"{form_uid}_btn_salvar", f"{form_uid}_scroll_top"):
                 st.session_state[persist_key][k_ss] = v_ss
         st.session_state[etapa_key] = nova_etapa
-        st.session_state[f"{form_uid}_nav_radio"] = nova_etapa
+        if atualizar_radio:
+            st.session_state[f"{form_uid}_nav_radio"] = nova_etapa
         st.session_state[f"{form_uid}_scroll_top"] = True
 
     escolha_etapa = st.radio(
@@ -785,7 +786,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
         key=f"{form_uid}_nav_radio"
     )
     if escolha_etapa != etapa_atual:
-        mudar_etapa(escolha_etapa)
+        mudar_etapa(escolha_etapa, atualizar_radio=False)
         st.rerun()
 
     if is_novo and df_ref is not None and not df_ref.empty:
