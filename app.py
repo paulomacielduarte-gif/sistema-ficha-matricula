@@ -1002,8 +1002,8 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
         com_ind = cm3.selectbox("Comunidade Indígena?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("COMUNIDADE_INDIGENA", "Não")), key=f"{form_uid}_ind")
 
         st.divider()
+
         st.subheader("Documentos Civis do Aluno")
-        
         c_cpf, c_possui = st.columns([1.2, 1])
         cpf_aluno = c_cpf.text_input(
             "CPF do Aluno",
@@ -1014,18 +1014,18 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
         possui_rg = c_possui.selectbox(
             "Possui Identidade (RG)?",
             ["Não", "Sim"],
-            index=idx_opt(["Não", "Sim"], g("POSSUI_IDENTIDADE", "Não")),
+            index=idx_opt(["Não", "Sim"], get_persist("possui_rg", g("POSSUI_IDENTIDADE", "Não"))),
             key=f"{form_uid}_possui_rg"
         )
 
         st.markdown("**Dados do RG**")
         d1, d2, d3 = st.columns([1.5, 1.5, 1])
-        num_rg = d1.text_input("Nº da Identidade", value=g("NUMERO_IDENTIDADE"), disabled=(possui_rg != "Sim"), key=f"{form_uid}_num_rg")
-        comp_rg = d2.text_input("Complemento RG", value=g("COMPLEMENTO_IDENTIDADE"), disabled=(possui_rg != "Sim"), key=f"{form_uid}_comp_rg")
-        orgao_rg = d3.text_input("Órgão Emissor", value=g("ORGAO_EMISSOR_RG"), disabled=(possui_rg != "Sim"), key=f"{form_uid}_orgao_rg")
+        num_rg = d1.text_input("Nº da Identidade", value=get_persist("num_rg", g("NUMERO_IDENTIDADE")), disabled=(possui_rg != "Sim"), key=f"{form_uid}_num_rg")
+        comp_rg = d2.text_input("Complemento RG", value=get_persist("comp_rg", g("COMPLEMENTO_IDENTIDADE")), disabled=(possui_rg != "Sim"), key=f"{form_uid}_comp_rg")
+        orgao_rg = d3.text_input("Órgão Emissor", value=get_persist("orgao_rg", g("ORGAO_EMISSOR_RG")), disabled=(possui_rg != "Sim"), key=f"{form_uid}_orgao_rg")
 
         d4, d5 = st.columns([1, 1.5])
-        uf_rg = d4.text_input("UF do RG", value=g("UF_RG"), disabled=(possui_rg != "Sim"), key=f"{form_uid}_uf_rg")
+        uf_rg = d4.text_input("UF do RG", value=get_persist("uf_rg", g("UF_RG")), disabled=(possui_rg != "Sim"), key=f"{form_uid}_uf_rg")
         data_exp_rg = d5.text_input(
             "Data Expedição RG",
             disabled=(possui_rg != "Sim"),
