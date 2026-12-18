@@ -451,7 +451,7 @@ def gerar_docx_ficha(dados_dict):
         "utrans_nao": _chk(gu("UTILIZA_TRANSPORTE_ESCOLAR") != "SIM"),
         "percurso_transporte": g("PERCURSO_TRANSPORTE"),
         "tipo_veiculo_transporte": g("TIPO_VEICULO_TRANSPORTE"),
-        "procedente_outra_rede": g("PROCEDENTE_OUTRA_REDE"),
+        "procedente_outra_rede": g("PROCEDENCIA_OUTRA_REDE"),
         "nome_escola_anterior": g("NOME_ESCOLA_ANTERIOR"),
         "nivel_ensino": g("NIVEL_ENSINO"),
         "serie_etapa_semestre": g("SERIE_ETAPA_SEMESTRE"),
