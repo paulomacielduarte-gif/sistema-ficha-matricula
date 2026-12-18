@@ -713,6 +713,15 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
                 resultado.append(txt_outro)
         return ", ".join(resultado)
 
+    persist_key = f"{form_uid}_persist"
+    if persist_key not in st.session_state:
+        st.session_state[persist_key] = {}
+
+    # Sincroniza qualquer chave atual do formulário para a memória persistente (não apaga ao mudar de aba)
+    for k_ss, v_ss in list(st.session_state.items()):
+        if k_ss.startswith(f"{form_uid}_") and k_ss not in (persist_key, f"{form_uid}_etapa_atual", f"{form_uid}_nav_radio", f"{form_uid}_btn_ant", f"{form_uid}_btn_prox", f"{form_uid}_btn_rascunho", f"{form_uid}_btn_salvar", f"{form_uid}_scroll_top"):
+            st.session_state[persist_key][k_ss] = v_ss
+
     campos_mascara = {
         "data_nasc": formatar_data_br(g("DATA NASCIMENTO")),
         "cpf_aluno": formatar_cpf(g("CPF")),
@@ -728,11 +737,24 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
     for ck, cval in campos_mascara.items():
         full_k = f"{form_uid}_{ck}"
         if full_k not in st.session_state:
-            st.session_state[full_k] = cval
+            st.session_state[full_k] = st.session_state[persist_key].get(full_k, cval)
+
+    def get_persist(suffix, padrao=""):
+        full_k = f"{form_uid}_{suffix}"
+        if full_k in st.session_state:
+            return st.session_state[full_k]
+        return st.session_state[persist_key].get(full_k, padrao)
 
     etapa_key = f"{form_uid}_etapa_atual"
     if etapa_key not in st.session_state:
         st.session_state[etapa_key] = 1
+
+    if st.session_state.pop(f"{form_uid}_scroll_top", False):
+        import streamlit.components.v1 as components
+        components.html(
+            "<script>window.parent.document.querySelector('section.main').scrollTo({top: 0, behavior: 'smooth'});</script>",
+            height=0
+        )
 
     nomes_etapas = [
         "1️⃣ Confirmação & Escolaridade",
@@ -745,10 +767,14 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
 
     etapa_atual = st.session_state[etapa_key]
     st.progress(etapa_atual / 6.0, text=f"**Progresso do Preenchimento: Etapa {etapa_atual}/6 — {nomes_etapas[etapa_atual - 1]}**")
+
     def mudar_etapa(nova_etapa):
+        for k_ss, v_ss in list(st.session_state.items()):
+            if k_ss.startswith(f"{form_uid}_") and k_ss not in (persist_key, etapa_key, f"{form_uid}_nav_radio", f"{form_uid}_btn_ant", f"{form_uid}_btn_prox", f"{form_uid}_btn_rascunho", f"{form_uid}_btn_salvar", f"{form_uid}_scroll_top"):
+                st.session_state[persist_key][k_ss] = v_ss
         st.session_state[etapa_key] = nova_etapa
         st.session_state[f"{form_uid}_nav_radio"] = nova_etapa
-
+        st.session_state[f"{form_uid}_scroll_top"] = True
 
     escolha_etapa = st.radio(
         "Navegação Rápida entre Abas:",
@@ -759,7 +785,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
         key=f"{form_uid}_nav_radio"
     )
     if escolha_etapa != etapa_atual:
-        st.session_state[etapa_key] = escolha_etapa
+        mudar_etapa(escolha_etapa)
         st.rerun()
 
     if is_novo and df_ref is not None and not df_ref.empty:
