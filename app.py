@@ -898,7 +898,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
         sit_ficha = st.session_state.get(f"{form_uid}_sit_ficha", g("SITUACAO_MATRICULA_FICHA"))
 
 
-      # ==========================================
+    # ==========================================
     # ABA 2 (2/6): IDENTIFICAÇÃO & FILIAÇÃO
     # ==========================================
     if etapa_atual == 2:
@@ -991,15 +991,15 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
         st.subheader("3/6 — Origem e Comunidades Tradicionais")
         o1, o2, o3, o4 = st.columns(4)
         op_nac = ["Brasileira", "Brasileira (Naturalizado)", "Estrangeira"]
-        nacionalidade = o1.selectbox("Nacionalidade", op_nac, index=idx_opt(op_nac, g("NACIONALIDADE", "Brasileira")), key=f"{form_uid}_nac")
-        pais_origem = o2.text_input("País de Origem", value=g("PAIS_ORIGEM", "BRASIL"), key=f"{form_uid}_pais")
-        cidade_nasc = o3.text_input("Cidade de Nascimento", value=g("CIDADE_NASCIMENTO"), key=f"{form_uid}_cid_nasc")
-        estado_nasc = o4.text_input("Estado (UF)", value=g("ESTADO_NASCIMENTO", "PA"), key=f"{form_uid}_uf_nasc")
+        nacionalidade = o1.selectbox("Nacionalidade", op_nac, index=idx_opt(op_nac, get_persist("nac", g("NACIONALIDADE", "Brasileira"))), key=f"{form_uid}_nac")
+        pais_origem = o2.text_input("País de Origem", value=get_persist("pais", g("PAIS_ORIGEM", "BRASIL")), key=f"{form_uid}_pais")
+        cidade_nasc = o3.text_input("Cidade de Nascimento", value=get_persist("cid_nasc", g("CIDADE_NASCIMENTO")), key=f"{form_uid}_cid_nasc")
+        estado_nasc = o4.text_input("Estado (UF)", value=get_persist("uf_nasc", g("ESTADO_NASCIMENTO", "PA")), key=f"{form_uid}_uf_nasc")
 
         cm1, cm2, cm3 = st.columns(3)
-        com_quil = cm1.selectbox("Comunidade Quilombola?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("COMUNIDADE_QUILOMBOLA", "Não")), key=f"{form_uid}_quil")
-        com_rib = cm2.selectbox("Comunidade Ribeirinha?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("COMUNIDADE_RIBEIRINHA", "Não")), key=f"{form_uid}_rib")
-        com_ind = cm3.selectbox("Comunidade Indígena?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("COMUNIDADE_INDIGENA", "Não")), key=f"{form_uid}_ind")
+        com_quil = cm1.selectbox("Comunidade Quilombola?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], get_persist("quil", g("COMUNIDADE_QUILOMBOLA", "Não"))), key=f"{form_uid}_quil")
+        com_rib = cm2.selectbox("Comunidade Ribeirinha?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], get_persist("rib", g("COMUNIDADE_RIBEIRINHA", "Não"))), key=f"{form_uid}_rib")
+        com_ind = cm3.selectbox("Comunidade Indígena?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], get_persist("ind", g("COMUNIDADE_INDIGENA", "Não"))), key=f"{form_uid}_ind")
 
         st.divider()
 
@@ -1034,11 +1034,10 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
             args=(f"{form_uid}_data_exp_rg", formatar_data_br)
         )
 
-
         st.markdown("**Certidão Civil**")
-        modelo_padrao_idx = 1 if (not g("MATRICULA_REGISTRO_CIVIL") and (g("NUMERO_CERTIDAO") or g("LIVRO_CERTIDAO"))) else 0
+        modelo_padrao_idx = 1 if (not get_persist("mat_civil", g("MATRICULA_REGISTRO_CIVIL")) and (get_persist("num_cert", g("NUMERO_CERTIDAO")) or get_persist("livro_cert", g("LIVRO_CERTIDAO")))) else 0
         c_mod1, c_mod2 = st.columns([1.2, 2.5])
-        tipo_cert = c_mod1.selectbox("Tipo de Certidão", ["Nascimento", "Casamento"], index=idx_opt(["Nascimento", "Casamento"], g("TIPO_CERTIDAO", "Nascimento")), key=f"{form_uid}_tipo_cert")
+        tipo_cert = c_mod1.selectbox("Tipo de Certidão", ["Nascimento", "Casamento"], index=idx_opt(["Nascimento", "Casamento"], get_persist("tipo_cert", g("TIPO_CERTIDAO", "Nascimento"))), key=f"{form_uid}_tipo_cert")
         modelo_certidao = c_mod2.radio(
             "Modelo da Certidão:",
             ["Modelo Novo (Matrícula 32 dígitos)", "Modelo Antigo (Livro / Folha / Termo)"],
@@ -1062,20 +1061,45 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
             folha_cert = ""
         else:
             ca1, ca2, ca3 = st.columns(3)
-            num_cert = ca1.text_input("Nº da Certidão", value=g("NUMERO_CERTIDAO"), key=f"{form_uid}_num_cert")
-            livro_cert = ca2.text_input("Livro", value=g("LIVRO_CERTIDAO"), key=f"{form_uid}_livro_cert")
-            folha_cert = ca3.text_input("Folha", value=g("FOLHA_CERTIDAO"), key=f"{form_uid}_folha_cert")
+            num_cert = ca1.text_input("Nº da Certidão", value=get_persist("num_cert", g("NUMERO_CERTIDAO")), key=f"{form_uid}_num_cert")
+            livro_cert = ca2.text_input("Livro", value=get_persist("livro_cert", g("LIVRO_CERTIDAO")), key=f"{form_uid}_livro_cert")
+            folha_cert = ca3.text_input("Folha", value=get_persist("folha_cert", g("FOLHA_CERTIDAO")), key=f"{form_uid}_folha_cert")
+            mat_civil = ""
             
         ct1, ct2, ct3, ct4 = st.columns([2, 1.5, 0.7, 1.2])
-        nome_cart = ct1.text_input("Nome do Cartório de Registro", value=g("NOME_CARTORIO"), key=f"{form_uid}_nome_cart")
-        mun_cart = ct2.text_input("Município do Cartório", value=g("MUNICIPIO_CARTORIO"), key=f"{form_uid}_mun_cart")
-        uf_cart = ct3.text_input("UF do Cartório", value=g("UF_CARTORIO", "PA"), key=f"{form_uid}_uf_cart")
+        nome_cart = ct1.text_input("Nome do Cartório de Registro", value=get_persist("nome_cart", g("NOME_CARTORIO")), key=f"{form_uid}_nome_cart")
+        mun_cart = ct2.text_input("Município do Cartório", value=get_persist("mun_cart", g("MUNICIPIO_CARTORIO")), key=f"{form_uid}_mun_cart")
+        uf_cart = ct3.text_input("UF do Cartório", value=get_persist("uf_cart", g("UF_CARTORIO", "PA")), key=f"{form_uid}_uf_cart")
         data_cert = ct4.text_input(
             "Data da Emissão da Certidão",
             key=f"{form_uid}_data_cert",
             on_change=aplicar_mascara_key,
             args=(f"{form_uid}_data_cert", formatar_data_br)
         )
+    else:
+        nacionalidade = get_persist("nac", g("NACIONALIDADE", "Brasileira"))
+        pais_origem = get_persist("pais", g("PAIS_ORIGEM", "BRASIL"))
+        cidade_nasc = get_persist("cid_nasc", g("CIDADE_NASCIMENTO"))
+        estado_nasc = get_persist("uf_nasc", g("ESTADO_NASCIMENTO", "PA"))
+        com_quil = get_persist("quil", g("COMUNIDADE_QUILOMBOLA", "Não"))
+        com_rib = get_persist("rib", g("COMUNIDADE_RIBEIRINHA", "Não"))
+        com_ind = get_persist("ind", g("COMUNIDADE_INDIGENA", "Não"))
+        cpf_aluno = get_persist("cpf_aluno", g("CPF"))
+        possui_rg = get_persist("possui_rg", g("POSSUI_IDENTIDADE", "Não"))
+        num_rg = get_persist("num_rg", g("NUMERO_IDENTIDADE"))
+        comp_rg = get_persist("comp_rg", g("COMPLEMENTO_IDENTIDADE"))
+        orgao_rg = get_persist("orgao_rg", g("ORGAO_EMISSOR_RG"))
+        uf_rg = get_persist("uf_rg", g("UF_RG"))
+        data_exp_rg = get_persist("data_exp_rg", g("DATA_EXPEDICAO_RG"))
+        tipo_cert = get_persist("tipo_cert", g("TIPO_CERTIDAO", "Nascimento"))
+        mat_civil = get_persist("mat_civil", g("MATRICULA_REGISTRO_CIVIL"))
+        num_cert = get_persist("num_cert", g("NUMERO_CERTIDAO"))
+        livro_cert = get_persist("livro_cert", g("LIVRO_CERTIDAO"))
+        folha_cert = get_persist("folha_cert", g("FOLHA_CERTIDAO"))
+        nome_cart = get_persist("nome_cart", g("NOME_CARTORIO"))
+        mun_cart = get_persist("mun_cart", g("MUNICIPIO_CARTORIO"))
+        uf_cart = get_persist("uf_cart", g("UF_CARTORIO", "PA"))
+        data_cert = get_persist("data_cert", g("DATA_EMISSAO_CERTIDAO"))
             
 
     # ==========================================
