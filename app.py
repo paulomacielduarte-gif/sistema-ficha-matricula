@@ -1102,16 +1102,16 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
         data_cert = get_persist("data_cert", g("DATA_EMISSAO_CERTIDAO"))
             
 
-    # ==========================================
+      # ==========================================
     # ABA 4 (4/6): ENDEREÇO & CONTATOS
     # ==========================================
     if etapa_atual == 4:
         st.subheader("4/6 — Endereço Residencial e Contatos")
         en1, en2, en3, en4 = st.columns([1.2, 2.5, 0.8, 1.5])
-        zona = en1.selectbox("Localização", ["Urbana", "Rural"], index=idx_opt(["Urbana", "Rural"], g("LOCALIZACAO_ZONA", "Urbana")), key=f"{form_uid}_zona")
-        endereco = en2.text_input("Endereço (Rua / Av. / Ramal)", value=g("ENDERECO"), key=f"{form_uid}_endereco")
-        num_res = en3.text_input("Número", value=g("NUMERO_RESIDENCIA"), key=f"{form_uid}_num_res")
-        comp_end = en4.text_input("Complemento", value=g("COMPLEMENTO_ENDERECO"), key=f"{form_uid}_comp_end")
+        zona = en1.selectbox("Localização", ["Urbana", "Rural"], index=idx_opt(["Urbana", "Rural"], get_persist("zona", g("LOCALIZACAO_ZONA", "Urbana"))), key=f"{form_uid}_zona")
+        endereco = en2.text_input("Endereço (Rua / Av. / Ramal)", value=get_persist("endereco", g("ENDERECO")), key=f"{form_uid}_endereco")
+        num_res = en3.text_input("Número", value=get_persist("num_res", g("NUMERO_RESIDENCIA")), key=f"{form_uid}_num_res")
+        comp_end = en4.text_input("Complemento", value=get_persist("comp_end", g("COMPLEMENTO_ENDERECO")), key=f"{form_uid}_comp_end")
 
         en5, en6, en7, en8 = st.columns(4)
         cep = en5.text_input(
@@ -1121,7 +1121,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
             args=(f"{form_uid}_cep", formatar_cep)
         )
 
-        bairro_salvo = g("BAIRRO")
+        bairro_salvo = get_persist("bairro_rural", g("BAIRRO")) if zona != "Urbana" else get_persist("bairro_sel", g("BAIRRO"))
         if zona == "Urbana":
             op_bairros = [""] + BAIRROS_OEIRAS + ["Outro (Digitar)"]
             if bairro_salvo and all(b.upper() != bairro_salvo.upper() for b in BAIRROS_OEIRAS):
@@ -1130,15 +1130,15 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
                 idx_b = idx_opt(op_bairros, bairro_salvo)
             bairro_sel = en6.selectbox("Bairro (Zona Urbana)", op_bairros, index=idx_b, key=f"{form_uid}_bairro_sel")
             if bairro_sel == "Outro (Digitar)":
-                val_outro_b = bairro_salvo if all(b.upper() != bairro_salvo.upper() for b in BAIRROS_OEIRAS) else ""
+                val_outro_b = get_persist("bairro_outro", bairro_salvo if all(b.upper() != bairro_salvo.upper() for b in BAIRROS_OEIRAS) else "")
                 bairro = en6.text_input("Digite o Nome do Bairro", value=val_outro_b, key=f"{form_uid}_bairro_outro")
             else:
                 bairro = bairro_sel
         else:
             bairro = en6.text_input("Comunidade / Localidade (Zona Rural)", value=bairro_salvo, key=f"{form_uid}_bairro_rural")
 
-        mun_end = en7.text_input("Município", value=g("MUNICIPIO_ENDERECO", "OEIRAS DO PARÁ"), key=f"{form_uid}_mun_end")
-        uc_energia = en8.text_input("Unidade Consumidora (Energia)", value=g("UNIDADE_CONSUMIDORA"), key=f"{form_uid}_uc")
+        mun_end = en7.text_input("Município", value=get_persist("mun_end", g("MUNICIPIO_ENDERECO", "OEIRAS DO PARÁ")), key=f"{form_uid}_mun_end")
+        uc_energia = en8.text_input("Unidade Consumidora (Energia)", value=get_persist("uc", g("UNIDADE_CONSUMIDORA")), key=f"{form_uid}_uc")
 
         ct_1, ct_2 = st.columns(2)
         contato_1 = ct_1.text_input(
@@ -1154,20 +1154,20 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
             args=(f"{form_uid}_contato_2", formatar_telefone)
         )
     else:
-        zona = st.session_state.get(f"{form_uid}_zona", g("LOCALIZACAO_ZONA", "Urbana"))
-        endereco = st.session_state.get(f"{form_uid}_endereco", g("ENDERECO"))
-        num_res = st.session_state.get(f"{form_uid}_num_res", g("NUMERO_RESIDENCIA"))
-        comp_end = st.session_state.get(f"{form_uid}_comp_end", g("COMPLEMENTO_ENDERECO"))
-        cep = st.session_state.get(f"{form_uid}_cep", g("CEP"))
+        zona = get_persist("zona", g("LOCALIZACAO_ZONA", "Urbana"))
+        endereco = get_persist("endereco", g("ENDERECO"))
+        num_res = get_persist("num_res", g("NUMERO_RESIDENCIA"))
+        comp_end = get_persist("comp_end", g("COMPLEMENTO_ENDERECO"))
+        cep = get_persist("cep", g("CEP"))
         if zona == "Urbana":
-            bs = st.session_state.get(f"{form_uid}_bairro_sel", g("BAIRRO"))
-            bairro = st.session_state.get(f"{form_uid}_bairro_outro", g("BAIRRO")) if bs == "Outro (Digitar)" else bs
+            bs = get_persist("bairro_sel", g("BAIRRO"))
+            bairro = get_persist("bairro_outro", g("BAIRRO")) if bs == "Outro (Digitar)" else bs
         else:
-            bairro = st.session_state.get(f"{form_uid}_bairro_rural", g("BAIRRO"))
-        mun_end = st.session_state.get(f"{form_uid}_mun_end", g("MUNICIPIO_ENDERECO", "OEIRAS DO PARÁ"))
-        uc_energia = st.session_state.get(f"{form_uid}_uc", g("UNIDADE_CONSUMIDORA"))
-        contato_1 = st.session_state.get(f"{form_uid}_contato_1", g("CONTATO_1"))
-        contato_2 = st.session_state.get(f"{form_uid}_contato_2", g("CONTATO_2"))
+            bairro = get_persist("bairro_rural", g("BAIRRO"))
+        mun_end = get_persist("mun_end", g("MUNICIPIO_ENDERECO", "OEIRAS DO PARÁ"))
+        uc_energia = get_persist("uc", g("UNIDADE_CONSUMIDORA"))
+        contato_1 = get_persist("contato_1", g("CONTATO_1"))
+        contato_2 = get_persist("contato_2", g("CONTATO_2"))
 
     # ==========================================
     # ABA 5 (5/6): EDUCAÇÃO ESPECIAL & SAÚDE
