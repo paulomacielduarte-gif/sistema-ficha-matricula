@@ -898,15 +898,15 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
         sit_ficha = st.session_state.get(f"{form_uid}_sit_ficha", g("SITUACAO_MATRICULA_FICHA"))
 
 
-    # ==========================================
+      # ==========================================
     # ABA 2 (2/6): IDENTIFICAÇÃO & FILIAÇÃO
     # ==========================================
     if etapa_atual == 2:
         st.subheader("2/6 — Identificação do Aluno")
         i1, i2, i3 = st.columns([2, 1, 1])
-        nome_aluno = i1.text_input("Nome Completo do Aluno *", value=g("NOME DO ALUNO"), key=f"{form_uid}_nome_aluno")
-        nis_aluno = i2.text_input("NIS do Aluno", value=g("NIS_ALUNO"), key=f"{form_uid}_nis")
-        eh_gemeo = i3.selectbox("É gêmeo?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("EH_GEMEO", "Não")), key=f"{form_uid}_gemeo")
+        nome_aluno = i1.text_input("Nome Completo do Aluno *", value=get_persist("nome_aluno", g("NOME DO ALUNO")), key=f"{form_uid}_nome_aluno")
+        nis_aluno = i2.text_input("NIS do Aluno", value=get_persist("nis", g("NIS_ALUNO")), key=f"{form_uid}_nis")
+        eh_gemeo = i3.selectbox("É gêmeo?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], get_persist("gemeo", g("EH_GEMEO", "Não"))), key=f"{form_uid}_gemeo")
 
         i4, i5, i6, i7 = st.columns(4)
         data_nasc = i4.text_input(
@@ -919,70 +919,70 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
         st.session_state[f"{form_uid}_idade_disp"] = idade_calc
         i5.text_input("Idade (Automática)", disabled=True, key=f"{form_uid}_idade_disp")
 
-        sexo = i6.selectbox("Sexo", ["Masculino", "Feminino"], index=idx_opt(["Masculino", "Feminino"], g("SEXO", "Masculino")), key=f"{form_uid}_sexo")
+        sexo = i6.selectbox("Sexo", ["Masculino", "Feminino"], index=idx_opt(["Masculino", "Feminino"], get_persist("sexo", g("SEXO", "Masculino"))), key=f"{form_uid}_sexo")
 
-        op_genero = opcoes_com_valor(["", "Trans. Masculino", "Trans. Feminino", "Outros"], g("GENERO"))
-        genero = i7.selectbox("Gênero", op_genero, index=idx_opt(op_genero, g("GENERO")), key=f"{form_uid}_genero")
+        op_genero = opcoes_com_valor(["", "Trans. Masculino", "Trans. Feminino", "Outros"], get_persist("genero", g("GENERO")))
+        genero = i7.selectbox("Gênero", op_genero, index=idx_opt(op_genero, get_persist("genero", g("GENERO"))), key=f"{form_uid}_genero")
 
         i8, i9, i10, i11 = st.columns(4)
-        usa_social = i8.selectbox("Utiliza pré-nome social?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("USA_PRE_NOME_SOCIAL", "Não")), key=f"{form_uid}_usa_social")
-        pre_nome = i9.text_input("Pré-Nome Social", value=g("PRE_NOME_SOCIAL"), disabled=(usa_social != "Sim"), key=f"{form_uid}_pre_nome")
+        usa_social = i8.selectbox("Utiliza pré-nome social?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], get_persist("usa_social", g("USA_PRE_NOME_SOCIAL", "Não"))), key=f"{form_uid}_usa_social")
+        pre_nome = i9.text_input("Pré-Nome Social", value=get_persist("pre_nome", g("PRE_NOME_SOCIAL")), disabled=(usa_social != "Sim"), key=f"{form_uid}_pre_nome")
         op_raca = ["Parda", "Branca", "Preta", "Amarela", "Indígena", "Não Declarado"]
-        raca_cor = i10.selectbox("Raça / Cor", op_raca, index=idx_opt(op_raca, g("RACA_COR", "Parda")), key=f"{form_uid}_raca")
-        etnia_povo = i11.text_input("Etnia / Povo (se indígena)", value=g("ETNIA_POVO"), disabled=(raca_cor != "Indígena"), key=f"{form_uid}_etnia")
+        raca_cor = i10.selectbox("Raça / Cor", op_raca, index=idx_opt(op_raca, get_persist("raca", g("RACA_COR", "Parda"))), key=f"{form_uid}_raca")
+        etnia_povo = i11.text_input("Etnia / Povo (se indígena)", value=get_persist("etnia", g("ETNIA_POVO")), disabled=(raca_cor != "Indígena"), key=f"{form_uid}_etnia")
 
         st.divider()
         st.subheader("Responsável e Filiação")
         r1, r2, r3 = st.columns([2, 2, 1.2])
-        nome_resp = r1.text_input("Nome do Responsável pela Matrícula", value=g("NOME_RESPONSAVEL"), key=f"{form_uid}_nome_resp")
-        email_resp = r2.text_input("E-mail do Responsável pela Matrícula", value=g("EMAIL_RESPONSAVEL"), key=f"{form_uid}_email_resp")
+        nome_resp = r1.text_input("Nome do Responsável pela Matrícula", value=get_persist("nome_resp", g("NOME_RESPONSAVEL")), key=f"{form_uid}_nome_resp")
+        email_resp = r2.text_input("E-mail do Responsável pela Matrícula", value=get_persist("email_resp", g("EMAIL_RESPONSAVEL")), key=f"{form_uid}_email_resp")
         op_parentesco = opcoes_com_valor([
             "", "Mãe", "Pai", "O(A) Próprio(a)", "Avô", "Avó", "Irmão", "Irmã",
             "Padrasto", "Madrasta", "Cunhado", "Cunhada", "Padrinho", "Madrinha",
             "Tutor", "Tutora", "Outros"
-        ], g("PARENTESCO_RESPONSAVEL"))
-        parentesco = r3.selectbox("Parentesco do Responsável", op_parentesco, index=idx_opt(op_parentesco, g("PARENTESCO_RESPONSAVEL")), key=f"{form_uid}_parentesco")
+        ], get_persist("parentesco", g("PARENTESCO_RESPONSAVEL")))
+        parentesco = r3.selectbox("Parentesco do Responsável", op_parentesco, index=idx_opt(op_parentesco, get_persist("parentesco", g("PARENTESCO_RESPONSAVEL"))), key=f"{form_uid}_parentesco")
 
         m1, m2, m3 = st.columns([2, 1, 1.5])
-        nome_mae = m1.text_input("Filiação 1 (Nome da Mãe)", value=g("NOME DA MÃE"), key=f"{form_uid}_nome_mae")
+        nome_mae = m1.text_input("Filiação 1 (Nome da Mãe)", value=get_persist("nome_mae", g("NOME DA MÃE")), key=f"{form_uid}_nome_mae")
         cpf_mae = m2.text_input(
             "CPF da Mãe",
             key=f"{form_uid}_cpf_mae",
             on_change=aplicar_mascara_key,
             args=(f"{form_uid}_cpf_mae", formatar_cpf)
         )
-        prof_mae = m3.text_input("Profissão da Mãe", value=g("PROFISSAO_MAE"), key=f"{form_uid}_prof_mae")
+        prof_mae = m3.text_input("Profissão da Mãe", value=get_persist("prof_mae", g("PROFISSAO_MAE")), key=f"{form_uid}_prof_mae")
 
         p1, p2, p3 = st.columns([2, 1, 1.5])
-        nome_pai = p1.text_input("Filiação 2 (Nome do Pai)", value=g("NOME_PAI"), key=f"{form_uid}_nome_pai")
+        nome_pai = p1.text_input("Filiação 2 (Nome do Pai)", value=get_persist("nome_pai", g("NOME_PAI")), key=f"{form_uid}_nome_pai")
         cpf_pai = p2.text_input(
             "CPF do Pai",
             key=f"{form_uid}_cpf_pai",
             on_change=aplicar_mascara_key,
             args=(f"{form_uid}_cpf_pai", formatar_cpf)
         )
-        prof_pai = p3.text_input("Profissão do Pai", value=g("PROFISSAO_PAI"), key=f"{form_uid}_prof_pai")
+        prof_pai = p3.text_input("Profissão do Pai", value=get_persist("prof_pai", g("PROFISSAO_PAI")), key=f"{form_uid}_prof_pai")
     else:
-        nome_aluno = st.session_state.get(f"{form_uid}_nome_aluno", g("NOME DO ALUNO"))
-        nis_aluno = st.session_state.get(f"{form_uid}_nis", g("NIS_ALUNO"))
-        eh_gemeo = st.session_state.get(f"{form_uid}_gemeo", g("EH_GEMEO", "Não"))
-        data_nasc = st.session_state.get(f"{form_uid}_data_nasc", g("DATA NASCIMENTO"))
+        nome_aluno = get_persist("nome_aluno", g("NOME DO ALUNO"))
+        nis_aluno = get_persist("nis", g("NIS_ALUNO"))
+        eh_gemeo = get_persist("gemeo", g("EH_GEMEO", "Não"))
+        data_nasc = get_persist("data_nasc", g("DATA NASCIMENTO"))
         idade_calc = calcular_idade(data_nasc, agora_br) or g("IDADE")
-        sexo = st.session_state.get(f"{form_uid}_sexo", g("SEXO", "Masculino"))
-        genero = st.session_state.get(f"{form_uid}_genero", g("GENERO"))
-        usa_social = st.session_state.get(f"{form_uid}_usa_social", g("USA_PRE_NOME_SOCIAL", "Não"))
-        pre_nome = st.session_state.get(f"{form_uid}_pre_nome", g("PRE_NOME_SOCIAL"))
-        raca_cor = st.session_state.get(f"{form_uid}_raca", g("RACA_COR", "Parda"))
-        etnia_povo = st.session_state.get(f"{form_uid}_etnia", g("ETNIA_POVO"))
-        nome_resp = st.session_state.get(f"{form_uid}_nome_resp", g("NOME_RESPONSAVEL"))
-        email_resp = st.session_state.get(f"{form_uid}_email_resp", g("EMAIL_RESPONSAVEL"))
-        parentesco = st.session_state.get(f"{form_uid}_parentesco", g("PARENTESCO_RESPONSAVEL"))
-        nome_mae = st.session_state.get(f"{form_uid}_nome_mae", g("NOME DA MÃE"))
-        cpf_mae = st.session_state.get(f"{form_uid}_cpf_mae", g("CPF_MAE"))
-        prof_mae = st.session_state.get(f"{form_uid}_prof_mae", g("PROFISSAO_MAE"))
-        nome_pai = st.session_state.get(f"{form_uid}_nome_pai", g("NOME_PAI"))
-        cpf_pai = st.session_state.get(f"{form_uid}_cpf_pai", g("CPF_PAI"))
-        prof_pai = st.session_state.get(f"{form_uid}_prof_pai", g("PROFISSAO_PAI"))
+        sexo = get_persist("sexo", g("SEXO", "Masculino"))
+        genero = get_persist("genero", g("GENERO"))
+        usa_social = get_persist("usa_social", g("USA_PRE_NOME_SOCIAL", "Não"))
+        pre_nome = get_persist("pre_nome", g("PRE_NOME_SOCIAL"))
+        raca_cor = get_persist("raca", g("RACA_COR", "Parda"))
+        etnia_povo = get_persist("etnia", g("ETNIA_POVO"))
+        nome_resp = get_persist("nome_resp", g("NOME_RESPONSAVEL"))
+        email_resp = get_persist("email_resp", g("EMAIL_RESPONSAVEL"))
+        parentesco = get_persist("parentesco", g("PARENTESCO_RESPONSAVEL"))
+        nome_mae = get_persist("nome_mae", g("NOME DA MÃE"))
+        cpf_mae = get_persist("cpf_mae", g("CPF_MAE"))
+        prof_mae = get_persist("prof_mae", g("PROFISSAO_MAE"))
+        nome_pai = get_persist("nome_pai", g("NOME_PAI"))
+        cpf_pai = get_persist("cpf_pai", g("CPF_PAI"))
+        prof_pai = get_persist("prof_pai", g("PROFISSAO_PAI"))
 
     # ==========================================
     # ABA 3 (3/6): ORIGEM & DOCUMENTOS
