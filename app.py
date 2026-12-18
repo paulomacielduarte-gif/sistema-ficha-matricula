@@ -261,7 +261,12 @@ def formatar_matricula_civil(valor):
 
 def aplicar_mascara_key(widget_key, fn_format):
     val_atual = st.session_state.get(widget_key, "")
-    st.session_state[widget_key] = fn_format(val_atual)
+    val_fmt = fn_format(val_atual)
+    st.session_state[widget_key] = val_fmt
+    for k_ss in list(st.session_state.keys()):
+        if k_ss.endswith("_persist") and widget_key.startswith(k_ss[:-8]):
+            st.session_state[k_ss][widget_key] = val_fmt
+
 
 def calcular_idade(data_nasc_str, data_ref):
     data_fmt = formatar_data_br(data_nasc_str)
