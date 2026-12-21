@@ -1473,7 +1473,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
     st.divider()
     nav1, nav2, nav3, nav4 = st.columns([1.2, 1.5, 1.5, 1.2])
 
-      st.markdown("""
+    st.markdown("""
         <style>
         div.stButton > button[kind="secondary"] {
             border: 1px solid #4A90E2 !important;
