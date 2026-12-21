@@ -718,15 +718,22 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
                 resultado.append(txt_outro)
         return ", ".join(resultado)
 
-    persist_key = f"{form_uid}_persist"
+      persist_key = f"{form_uid}_persist"
     if persist_key not in st.session_state:
         st.session_state[persist_key] = {}
 
-    # Sincroniza qualquer chave atual do formulário para a memória persistente (não apaga ao mudar de aba)
+    # 1. Antes de tudo, salva no persist qualquer valor que já esteja no session_state
+    chaves_ignorar = (
+        persist_key, f"{form_uid}_etapa_atual", f"{form_uid}_nav_radio",
+        f"{form_uid}_btn_ant", f"{form_uid}_btn_prox", f"{form_uid}_btn_rascunho",
+        f"{form_uid}_btn_salvar", f"{form_uid}_scroll_top", f"{form_uid}_idade_disp"
+    )
     for k_ss, v_ss in list(st.session_state.items()):
-        if k_ss.startswith(f"{form_uid}_") and k_ss not in (persist_key, f"{form_uid}_etapa_atual", f"{form_uid}_nav_radio", f"{form_uid}_btn_ant", f"{form_uid}_btn_prox", f"{form_uid}_btn_rascunho", f"{form_uid}_btn_salvar", f"{form_uid}_scroll_top"):
-            st.session_state[persist_key][k_ss] = v_ss
+        if k_ss.startswith(f"{form_uid}_") and k_ss not in chaves_ignorar:
+            if str(v_ss).strip() != "" or k_ss not in st.session_state[persist_key]:
+                st.session_state[persist_key][k_ss] = v_ss
 
+    # 2. Inicializa os campos com máscara usando o persist (se já digitado) ou o valor da planilha
     campos_mascara = {
         "data_nasc": formatar_data_br(g("DATA NASCIMENTO")),
         "cpf_aluno": formatar_cpf(g("CPF")),
@@ -741,16 +748,20 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
     }
     for ck, cval in campos_mascara.items():
         full_k = f"{form_uid}_{ck}"
-        if full_k in st.session_state:
-            st.session_state[persist_key][full_k] = st.session_state[full_k]
-        else:
-            st.session_state[full_k] = st.session_state[persist_key].get(full_k, cval)
+        val_salvo = st.session_state[persist_key].get(full_k, "")
+        val_final = val_salvo if str(val_salvo).strip() != "" else cval
+        st.session_state[full_k] = val_final
+        st.session_state[persist_key][full_k] = val_final
 
     def get_persist(suffix, padrao=""):
         full_k = f"{form_uid}_{suffix}"
-        if full_k in st.session_state:
-            return st.session_state[full_k]
-        return st.session_state[persist_key].get(full_k, padrao)
+        v_ss = st.session_state.get(full_k, "")
+        if str(v_ss).strip() != "":
+            return v_ss
+        v_per = st.session_state[persist_key].get(full_k, "")
+        if str(v_per).strip() != "":
+            return v_per
+        return padrao
 
     etapa_key = f"{form_uid}_etapa_atual"
     if etapa_key not in st.session_state:
@@ -777,7 +788,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
 
     def mudar_etapa(nova_etapa, atualizar_radio=True):
         for k_ss, v_ss in list(st.session_state.items()):
-            if k_ss.startswith(f"{form_uid}_") and k_ss not in (persist_key, etapa_key, f"{form_uid}_nav_radio", f"{form_uid}_btn_ant", f"{form_uid}_btn_prox", f"{form_uid}_btn_rascunho", f"{form_uid}_btn_salvar", f"{form_uid}_scroll_top"):
+            if k_ss.startswith(f"{form_uid}_") and k_ss not in chaves_ignorar:
                 st.session_state[persist_key][k_ss] = v_ss
         st.session_state[etapa_key] = nova_etapa
         if atualizar_radio:
