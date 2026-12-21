@@ -718,7 +718,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
                 resultado.append(txt_outro)
         return ", ".join(resultado)
 
-      persist_key = f"{form_uid}_persist"
+    persist_key = f"{form_uid}_persist"
     if persist_key not in st.session_state:
         st.session_state[persist_key] = {}
 
