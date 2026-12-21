@@ -1473,6 +1473,24 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
     st.divider()
     nav1, nav2, nav3, nav4 = st.columns([1.2, 1.5, 1.5, 1.2])
 
+      st.markdown("""
+        <style>
+        div.stButton > button[kind="secondary"] {
+            border: 1px solid #4A90E2 !important;
+            background-color: #1E293B !important;
+            color: #F8FAFC !important;
+            font-weight: 600 !important;
+        }
+        div.stButton > button[kind="secondary"]:hover {
+            border-color: #60A5FA !important;
+            background-color: #334155 !important;
+        }
+        div.stButton > button[kind="primary"] {
+            font-weight: 700 !important;
+        }
+        </style>
+    """, unsafe_allow_html=True)
+
     nav1.button(
         "⬅️ Etapa Anterior",
         disabled=(etapa_atual == 1),
@@ -1481,7 +1499,6 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
         args=(etapa_atual - 1,),
         use_container_width=True
     )
-
 
     clicou_rascunho = nav2.button(
         "💾 Salvar Rascunho Parcial",
@@ -1495,14 +1512,17 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
     else:
         clicou_salvar = False
         nav3.info(f"Etapa {etapa_atual}/6 • Avance até 6/6 para finalizar")
+
     nav4.button(
         "Próxima Etapa ➡️",
+        type="primary",
         disabled=(etapa_atual == 6),
         key=f"{form_uid}_btn_prox",
         on_click=mudar_etapa,
         args=(etapa_atual + 1,),
         use_container_width=True
     )
+
 
 
     cpf_aluno = st.session_state.get(f"{form_uid}_cpf_aluno", formatar_cpf(g("CPF")))
