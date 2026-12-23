@@ -1829,8 +1829,8 @@ with aba_atendimento:
                 form_uid=uid_aluno
             )
 
-            if dados_form["_CLICOU_RASCUNHO"] or dados_form["_CLICOU_SALVAR"]:
-                eh_rascunho = dados_form["_CLICOU_RASCUNHO"]
+            if dados_form["_CLICOU_RASCUNHO"] or dados_form["_CLICOU_PROXIMA"] or dados_form["_CLICOU_SALVAR"]:
+                eh_rascunho = dados_form["_CLICOU_RASCUNHO"] or dados_form["_CLICOU_PROXIMA"]
                 if not eh_rascunho and not dados_form["_CONFIRMOU_REVISAO"]:
                     st.warning("⚠️ Antes de finalizar, marque a caixa de confirmação de revisão na Etapa 6/6.")
                 elif not dados_form["NOME DO ALUNO"]:
@@ -1863,7 +1863,11 @@ with aba_atendimento:
                         )
                         st.cache_data.clear()
 
-                        if eh_rascunho:
+                        if dados_form["_CLICOU_PROXIMA"]:
+                            etapa_seg = st.session_state.get("etapa_atual", 1) + 1
+                            mudar_etapa(etapa_seg)
+                            st.rerun()
+                        elif eh_rascunho:
                             st.success(f"💾 Rascunho de **{dados_form['NOME DO ALUNO']}** salvo com segurança na planilha!")
                         else:
                             texto_comp = gerar_texto_comprovante(
@@ -1882,6 +1886,7 @@ with aba_atendimento:
                             st.session_state["msg_sucesso"] = f"✅ Ficha de {dados_form['NOME DO ALUNO']} salva! Protocolo: {dados_form['Protocolo de Atendimento']}"
                             st.session_state["limpar_busca"] = True
                             st.rerun()
+
         else:
             st.warning("⚠️ Aluno não encontrado no banco de dados. Preencha a Ficha de Matrícula abaixo:")
             turmas_existentes = sorted([
@@ -1903,8 +1908,8 @@ with aba_atendimento:
                 form_uid="novo_aluno"
             )
 
-            if dados_form["_CLICOU_RASCUNHO"] or dados_form["_CLICOU_SALVAR"]:
-                eh_rascunho = dados_form["_CLICOU_RASCUNHO"]
+            if dados_form["_CLICOU_RASCUNHO"] or dados_form["_CLICOU_PROXIMA"] or dados_form["_CLICOU_SALVAR"]:
+                eh_rascunho = dados_form["_CLICOU_RASCUNHO"] or dados_form["_CLICOU_PROXIMA"]
                 if not eh_rascunho and not dados_form["_CONFIRMOU_REVISAO"]:
                     st.warning("⚠️ Antes de finalizar, marque a caixa de confirmação de revisão na Etapa 6/6.")
                 elif not dados_form["NOME DO ALUNO"]:
@@ -1916,7 +1921,8 @@ with aba_atendimento:
                 elif dados_form["CPF_PAI"] and not validar_cpf(dados_form["CPF_PAI"]):
                     st.error("❌ O CPF do pai informado é inválido.")
                 else:
-                    erro_dup = verificar_duplicidade_tempo_real(sheet, dados_form, linha_atual=None)
+                    linha_novo_salva = st.session_state.get("linha_rascunho_novo")
+                    erro_dup = verificar_duplicidade_tempo_real(sheet, dados_form, linha_atual=linha_novo_salva)
                     if erro_dup:
                         st.error(f"🚫 **Bloqueio Anti-Duplicidade:** {erro_dup} Clique em 'Sincronizar Base' no topo para carregar o cadastro.")
                     else:
@@ -1926,16 +1932,21 @@ with aba_atendimento:
                             "" if pd.isna(dados_form.get(col, "")) or dados_form.get(col) is None else str(dados_form.get(col, ""))
                             for col in TODAS_COLUNAS
                         ]
-                        proxima_linha = len(sheet.get_all_values()) + 1
+                        proxima_linha = linha_novo_salva if linha_novo_salva else (len(sheet.get_all_values()) + 1)
                         ultima_celula = rowcol_to_a1(proxima_linha, len(valores_limpos))
                         sheet.update(
                             range_name=f"A{proxima_linha}:{ultima_celula}",
                             values=[valores_limpos],
                             value_input_option="USER_ENTERED"
                         )
+                        st.session_state["linha_rascunho_novo"] = proxima_linha
                         st.cache_data.clear()
 
-                        if eh_rascunho:
+                        if dados_form["_CLICOU_PROXIMA"]:
+                            etapa_seg = st.session_state.get("etapa_atual", 1) + 1
+                            mudar_etapa(etapa_seg)
+                            st.rerun()
+                        elif eh_rascunho:
                             st.success(f"💾 Rascunho de **{dados_form['NOME DO ALUNO']}** gravado na planilha! Para continuar editando depois, pesquise o nome dele na busca.")
                         else:
                             texto_comp = gerar_texto_comprovante(
@@ -1950,6 +1961,7 @@ with aba_atendimento:
                                 dados_form["TURNO Q VAI ESTURDAR"], dados_form["SITUAÇÃO"],
                                 dados_form["NO SIGEP"], texto_comp
                             )
+                            st.session_state.pop("linha_rascunho_novo", None)
                             st.session_state["dados_ultimo_comp"] = dados_form
                             st.session_state["msg_sucesso"] = f"✅ Aluno {dados_form['NOME DO ALUNO']} cadastrado! Protocolo: {dados_form['Protocolo de Atendimento']}"
                             st.session_state["limpar_busca"] = True
