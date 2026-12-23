@@ -1689,7 +1689,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
         "SITUACAO_MATRICULA_FICHA": str(sit_ficha).strip().upper(),
         "_CLICOU_SALVAR": clicou_salvar,
         "_CLICOU_RASCUNHO": clicou_rascunho,
-        "_CONFIRMOU_REVISAO": confirmou_revisao
+        "_CONFIRMOU_REVISAO": confirmou_revisao,
         "_CLICOU_SALVAR": clicou_salvar,
         "_CLICOU_RASCUNHO": clicou_rascunho,
         "_CLICOU_PROXIMA": clicou_proxima,
