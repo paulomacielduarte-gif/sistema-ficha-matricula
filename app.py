@@ -1846,7 +1846,7 @@ with aba_atendimento:
         if not resultados.empty:
             st.success(f"{len(resultados)} aluno(s) encontrado(s).")
             opcoes = resultados.index.tolist()
-                      st.markdown("""
+            st.markdown("""
             <style>
             .st-key-select_aluno_busca {
                 background-color: #064e3b;
