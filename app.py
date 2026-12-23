@@ -1808,7 +1808,31 @@ with aba_atendimento:
         with st.expander("🧾 Comprovante e Ficha do Último Atendimento (Pronto para Imprimir/Baixar)", expanded=True):
             exibir_comprovante_e_ficha(d_comp, chave_unica="ultimo")
 
-    busca = st.text_input("🔍 Pesquisar aluno por Nome (com ou sem acento) ou CPF:", key="campo_busca").strip()
+      st.markdown("""
+    <style>
+    .st-key-campo_busca {
+        background-color: #172554;
+        border: 2px solid #3b82f6;
+        border-radius: 10px;
+        padding: 14px 16px;
+        box-shadow: 0 4px 14px rgba(59, 130, 246, 0.25);
+        margin-bottom: 12px;
+    }
+    .st-key-campo_busca label p {
+        color: #93c5fd !important;
+        font-weight: 700 !important;
+        font-size: 1.05rem !important;
+    }
+    .st-key-campo_busca input {
+        background-color: #0f172a !important;
+        color: #ffffff !important;
+        border: 1px solid #60a5fa !important;
+        font-size: 1.05rem !important;
+    }
+    </style>
+    """, unsafe_allow_html=True)
+    busca = st.text_input("🔍 Pesquisar aluno por Nome (com ou sem acento) ou CPF:", placeholder="Digite o nome ou CPF do aluno aqui...", key="campo_busca").strip()
+
 
     if busca:
         busca_sem_acento = remover_acentos(busca)
