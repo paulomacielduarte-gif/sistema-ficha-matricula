@@ -1808,7 +1808,7 @@ with aba_atendimento:
         with st.expander("🧾 Comprovante e Ficha do Último Atendimento (Pronto para Imprimir/Baixar)", expanded=True):
             exibir_comprovante_e_ficha(d_comp, chave_unica="ultimo")
 
-      st.markdown("""
+    st.markdown("""
     <style>
     .st-key-campo_busca {
         background-color: #172554;
