@@ -705,8 +705,10 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
             label,
             opcoes_completas,
             default=selecionados_padrao,
+            placeholder="Selecione...",
             key=f"{form_uid}_{key_prefix}_ms"
         )
+
         resultado = [x for x in escolhidos if x != "Outro (Digitar)"]
         if "Outro (Digitar)" in escolhidos:
             txt_outro = col_obj.text_input(
