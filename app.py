@@ -1513,16 +1513,13 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
         clicou_salvar = False
         nav3.info(f"Etapa {etapa_atual}/6 • Avance até 6/6 para finalizar")
 
-    nav4.button(
+    clicou_proxima = nav4.button(
         "Próxima Etapa ➡️",
         type="primary",
         disabled=(etapa_atual == 6),
         key=f"{form_uid}_btn_prox",
-        on_click=mudar_etapa,
-        args=(etapa_atual + 1,),
         use_container_width=True
     )
-
 
 
     cpf_aluno = st.session_state.get(f"{form_uid}_cpf_aluno", formatar_cpf(g("CPF")))
@@ -1693,9 +1690,15 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
         "_CLICOU_SALVAR": clicou_salvar,
         "_CLICOU_RASCUNHO": clicou_rascunho,
         "_CONFIRMOU_REVISAO": confirmou_revisao
+        "_CLICOU_SALVAR": clicou_salvar,
+        "_CLICOU_RASCUNHO": clicou_rascunho,
+        "_CLICOU_PROXIMA": clicou_proxima,
+        "_CONFIRMOU_REVISAO": confirmou_revisao
     }
 
 try:
+
+ 
     spreadsheet = conectar_planilha()
     sheet = spreadsheet.sheet1
     df = carregar_dados_planilha()
