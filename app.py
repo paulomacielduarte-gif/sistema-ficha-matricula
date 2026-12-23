@@ -1480,46 +1480,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
     st.divider()
     nav1, nav2, nav3, nav4 = st.columns([1.2, 1.5, 1.5, 1.2])
 
-    st.markdown("""
-        <style>
-        /* Botões secundários (Etapa Anterior e Salvar Rascunho) */
-        div.stButton > button[kind="secondary"] {
-            border: 2px solid #2563EB !important;
-            background-color: #1E293B !important;
-            color: #FFFFFF !important;
-            font-weight: 700 !important;
-            border-radius: 8px !important;
-        }
-        div.stButton > button[kind="secondary"]:hover {
-            border-color: #60A5FA !important;
-            background-color: #0F172A !important;
-            color: #FFFFFF !important;
-        }
-        /* Quando Etapa Anterior estiver desabilitado na Etapa 1/6 */
-        div.stButton > button[kind="secondary"]:disabled {
-            border: 1px solid #94A3B8 !important;
-            background-color: #CBD5E1 !important;
-            color: #475569 !important;
-            opacity: 0.75 !important;
-        }
-        /* Botão Principal (Próxima Etapa e Salvar Ficha Final) */
-        div.stButton > button[kind="primary"] {
-            background-color: #1D4ED8 !important;
-            border: 2px solid #1E40AF !important;
-            color: #FFFFFF !important;
-            font-weight: 700 !important;
-            border-radius: 8px !important;
-            box-shadow: 0 2px 6px rgba(29, 78, 216, 0.35) !important;
-        }
-        div.stButton > button[kind="primary"]:hover {
-            background-color: #1E40AF !important;
-            border-color: #172554 !important;
-            color: #FFFFFF !important;
-        }
-        </style>
-    """, unsafe_allow_html=True)
-
-
+   
     nav1.button(
         "⬅️ Etapa Anterior",
         disabled=(etapa_atual == 1),
