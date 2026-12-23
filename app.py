@@ -1863,9 +1863,14 @@ with aba_atendimento:
             }
             .st-key-select_aluno_busca div[data-baseweb="select"] > div {
                 background-color: #022c22 !important;
-                color: #ffffff !important;
                 border: 1px solid #34d399 !important;
+            }
+            .st-key-select_aluno_busca div[data-baseweb="select"] span,
+            .st-key-select_aluno_busca div[data-baseweb="select"] div {
+                color: #ffffff !important;
                 font-weight: 600 !important;
+            }
+
             }
             </style>
             """, unsafe_allow_html=True)
