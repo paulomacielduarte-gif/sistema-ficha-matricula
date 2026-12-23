@@ -1865,9 +1865,9 @@ with aba_atendimento:
                         st.cache_data.clear()
 
                         if dados_form["_CLICOU_PROXIMA"]:
-                            etapa_seg = st.session_state.get("etapa_atual", 1) + 1
-                            mudar_etapa(etapa_seg)
+                            dados_form["_PROXIMA_ETAPA_FN"]()
                             st.rerun()
+
                         elif eh_rascunho:
                             st.success(f"💾 Rascunho de **{dados_form['NOME DO ALUNO']}** salvo com segurança na planilha!")
                         else:
