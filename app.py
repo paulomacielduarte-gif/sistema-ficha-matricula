@@ -797,6 +797,9 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
             st.session_state[f"{form_uid}_nav_radio"] = nova_etapa
         st.session_state[f"{form_uid}_scroll_top"] = True
 
+    if st.session_state.get(f"{form_uid}_nav_radio") != etapa_atual:
+        st.session_state[f"{form_uid}_nav_radio"] = etapa_atual
+
     escolha_etapa = st.radio(
         "Navegação Rápida entre Abas:",
         options=[1, 2, 3, 4, 5, 6],
@@ -805,6 +808,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
         horizontal=True,
         key=f"{form_uid}_nav_radio"
     )
+
     if escolha_etapa != etapa_atual:
         mudar_etapa(escolha_etapa, atualizar_radio=False)
         st.rerun()
