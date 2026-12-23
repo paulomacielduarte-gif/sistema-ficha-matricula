@@ -962,7 +962,8 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
             "Padrasto", "Madrasta", "Cunhado", "Cunhada", "Padrinho", "Madrinha",
             "Tutor", "Tutora", "Outros"
         ], get_persist("parentesco", g("PARENTESCO_RESPONSAVEL")))
-        parentesco = r3.selectbox("Parentesco do Responsável", op_parentesco, index=idx_opt(op_parentesco, get_persist("parentesco", g("PARENTESCO_RESPONSAVEL"))), key=f"{form_uid}_parentesco")
+        parentesco = r3.selectbox("Parentesco do Responsável", op_parentesco, index=idx_opt(op_parentesco, get_persist("parentesco", g("PARENTESCO_RESPONSAVEL"))), placeholder="Selecione...", key=f"{form_uid}_parentesco")
+
 
         m1, m2, m3 = st.columns([2, 1, 1.5])
         nome_mae = m1.text_input("Filiação 1 (Nome da Mãe)", value=get_persist("nome_mae", g("NOME DA MÃE")), key=f"{form_uid}_nome_mae")
