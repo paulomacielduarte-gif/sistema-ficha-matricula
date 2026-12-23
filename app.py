@@ -1846,11 +1846,36 @@ with aba_atendimento:
         if not resultados.empty:
             st.success(f"{len(resultados)} aluno(s) encontrado(s).")
             opcoes = resultados.index.tolist()
+                      st.markdown("""
+            <style>
+            .st-key-select_aluno_busca {
+                background-color: #064e3b;
+                border: 2px solid #10b981;
+                border-radius: 10px;
+                padding: 14px 16px;
+                box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25);
+                margin-bottom: 14px;
+            }
+            .st-key-select_aluno_busca label p {
+                color: #6ee7b7 !important;
+                font-weight: 700 !important;
+                font-size: 1.05rem !important;
+            }
+            .st-key-select_aluno_busca div[data-baseweb="select"] > div {
+                background-color: #022c22 !important;
+                color: #ffffff !important;
+                border: 1px solid #34d399 !important;
+                font-weight: 600 !important;
+            }
+            </style>
+            """, unsafe_allow_html=True)
             indice_escolhido = st.selectbox(
                 "Selecione o aluno:",
                 opcoes,
+                key="select_aluno_busca",
                 format_func=lambda idx: f"{df.loc[idx, 'NOME DO ALUNO']} | Mãe: {df.loc[idx, 'NOME DA MÃE'] or 'Não informada'} | CPF: {formatar_cpf(df.loc[idx, 'CPF']) or 'Sem CPF'} (Turma: {df.loc[idx, 'TURMA']})"
             )
+
             aluno_dict = df.loc[indice_escolhido].to_dict()
             uid_aluno = f"edit_{int(aluno_dict['_LINHA_SHEET'])}"
 
