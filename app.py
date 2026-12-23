@@ -56,7 +56,8 @@ st.markdown("""
         padding: 14px 18px;
         border-radius: 10px;
     }
-    /* Botão Salvar Rascunho Parcial (destaque nítido no tema claro e escuro) */
+     /* Botões Etapa Anterior e Salvar Rascunho Parcial (destaque nítido no tema claro e escuro) */
+    div[class*="btn_ant"] button,
     div[class*="btn_rascunho"] button {
         border: 2px solid #3B82F6 !important;
         background-color: #1E293B !important;
@@ -64,11 +65,19 @@ st.markdown("""
         font-weight: 700 !important;
         border-radius: 8px !important;
     }
+    div[class*="btn_ant"] button:hover,
     div[class*="btn_rascunho"] button:hover {
         border-color: #60A5FA !important;
         background-color: #0F172A !important;
         color: #FFFFFF !important;
     }
+    div[class*="btn_ant"] button:disabled {
+        border: 1px solid #94A3B8 !important;
+        background-color: #CBD5E1 !important;
+        color: #475569 !important;
+        opacity: 0.75 !important;
+    }
+
     /* Caixa Etapa X/6 • Avance até 6/6 para finalizar (legível nos dois temas) */
     div[data-testid="stAlert"] > div {
         background-color: #1E3A8A !important;
