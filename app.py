@@ -56,11 +56,41 @@ st.markdown("""
         padding: 14px 18px;
         border-radius: 10px;
     }
-    div[data-testid="stAlert"] {
+       div.stButton > button[kind="secondary"],
+    div.stButton > button[data-testid="stBaseButton-secondary"],
+    div[data-testid="stTooltipHoverTarget"] > button {
+        border: 2px solid #2563EB !important;
+        background-color: #1E293B !important;
+        color: #FFFFFF !important;
+        font-weight: 700 !important;
         border-radius: 8px !important;
+    }
+    div.stButton > button[kind="secondary"]:hover,
+    div.stButton > button[data-testid="stBaseButton-secondary"]:hover,
+    div[data-testid="stTooltipHoverTarget"] > button:hover {
+        border-color: #60A5FA !important;
+        background-color: #0F172A !important;
+        color: #FFFFFF !important;
+    }
+    div.stButton > button[kind="secondary"]:disabled,
+    div.stButton > button[data-testid="stBaseButton-secondary"]:disabled {
+        border: 1px solid #94A3B8 !important;
+        background-color: #CBD5E1 !important;
+        color: #475569 !important;
+        opacity: 0.8 !important;
+    }
+    div[data-testid="stAlert"] {
+        border: 2px solid #2563EB !important;
+        background-color: #DBEAFE !important;
+        border-radius: 8px !important;
+    }
+    div[data-testid="stAlert"] p {
+        color: #1E3A8A !important;
+        font-weight: 700 !important;
     }
 </style>
 """, unsafe_allow_html=True)
+
 
 if "autenticado" not in st.session_state:
     st.session_state["autenticado"] = False
