@@ -1693,7 +1693,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
         "_CLICOU_SALVAR": clicou_salvar,
         "_CLICOU_RASCUNHO": clicou_rascunho,
         "_CLICOU_PROXIMA": clicou_proxima,
-        "_PROXIMA_ETAPA_FN": lambda: mudar_etapa(etapa_atual + 1),
+        "_PROXIMA_ETAPA_FN": lambda: mudar_etapa(etapa_atual + 1, atualizar_radio=False),
         "_CONFIRMOU_REVISAO": confirmou_revisao
     }
 
