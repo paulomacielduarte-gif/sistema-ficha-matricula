@@ -1245,7 +1245,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
         st.subheader("5/6 — Educação Especial / Inclusão")
         ee1, ee2, ee3 = st.columns(3)
         mao = ee1.selectbox("Mão utilizada para escrita", ["Destro", "Canhoto", "Ambidestro"], index=idx_opt(["Destro", "Canhoto", "Ambidestro"], g("MAO_ESCRITA", "Destro")), key=f"{form_uid}_mao")
-        nec_aee = ee2.selectbox("Necessita atendimento especializado?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("NECESSITA_AEE", "Não")), key=f"{form_uid}_nec_aee")
+        nec_aee = ee2.selectbox("Necessita atendimento especializado(Apoio Pedagógico)?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("NECESSITA_AEE", "Não")), key=f"{form_uid}_nec_aee")
 
         if nec_aee == "Sim":
             op_apoio = opcoes_com_valor(["", "Apoio Escolar/Cuidador", "Intérprete de Libras", "Brailista", "Outro (Digitar)"], g("APOIO_PEDAGOGICO_TIPO"))
