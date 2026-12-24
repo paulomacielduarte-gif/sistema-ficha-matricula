@@ -983,7 +983,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
             on_change=aplicar_mascara_key,
             args=(f"{form_uid}_data_nasc", formatar_data_br)
         )
-             from datetime import datetime
+        from datetime import datetime
         idade_calc = ""
         dn_limpa = str(data_nasc or g("DATA NASCIMENTO")).strip().split(" ")[0]
         for fmt in ("%d/%m/%Y", "%Y-%m-%d", "%d-%m-%Y"):
