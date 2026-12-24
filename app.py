@@ -989,7 +989,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
 
         sexo = i6.selectbox("Sexo", ["Masculino", "Feminino"], index=idx_opt(["Masculino", "Feminino"], get_persist("sexo", g("SEXO", "Masculino"))), key=f"{form_uid}_sexo")
 
-        op_genero = opcoes_com_valor(["", "Trans. Masculino", "Trans. Feminino", "Outros"], get_persist("genero", g("GENERO")))
+        op_genero = opcoes_com_valor(["", "Não se aplica","Trans. Masculino", "Trans. Feminino", "Outros"], get_persist("genero", g("GENERO")))
         genero = i7.selectbox("Gênero", op_genero, index=idx_opt(op_genero, get_persist("genero", g("GENERO"))), placeholder="Selecione...", key=f"{form_uid}_genero")
 
         i8, i9, i10, i11 = st.columns(4)
