@@ -1,10 +1,13 @@
 import streamlit as st
 
-_orig_selectbox = st.selectbox
-def _selectbox_pt(*args, **kwargs):
+from streamlit.delta_generator import DeltaGenerator
+
+_orig_dg_selectbox = DeltaGenerator.selectbox
+def _dg_selectbox_pt(self, *args, **kwargs):
     kwargs.setdefault("placeholder", "Selecione...")
-    return _orig_selectbox(*args, **kwargs)
-st.selectbox = _selectbox_pt
+    return _orig_dg_selectbox(self, *args, **kwargs)
+DeltaGenerator.selectbox = _dg_selectbox_pt
+
 import streamlit.components.v1 as components
 import gspread
 from gspread.utils import rowcol_to_a1
