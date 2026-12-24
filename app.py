@@ -1474,6 +1474,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
             percurso = tr4.selectbox("Percurso / Rota", op_percurso, index=idx_opt(op_percurso, g("PERCURSO_TRANSPORTE")), key=f"{form_uid}_percurso")
 
             op_veic = [
+                "Não se aplica",
                 "Rodoviário – Vans/Kombis",
                 "Rodoviário – Micro-ônibus",
                 "Rodoviário – Ônibus",
