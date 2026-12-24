@@ -1188,7 +1188,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
         com_rib = get_persist("rib", g("COMUNIDADE_RIBEIRINHA", "Não"))
         com_ind = get_persist("ind", g("COMUNIDADE_INDIGENA", "Não"))
         cpf_aluno = get_persist("cpf_aluno", g("CPF"))
-        possui_rg = get_persist("possui_rg", g("POSSUI_IDENTIDADE", "Não"))
+        possui_rg = "Sim" if str(num_rg).strip() else get_persist("possui_rg", g("POSSUI_IDENTIDADE", "Não"))
         num_rg = get_persist("num_rg", g("NUMERO_IDENTIDADE"))
         comp_rg = get_persist("comp_rg", g("COMPLEMENTO_IDENTIDADE"))
         orgao_rg = get_persist("orgao_rg", g("ORGAO_EMISSOR_RG"))
