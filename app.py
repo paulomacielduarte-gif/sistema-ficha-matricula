@@ -1469,7 +1469,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
             poder_pub = tr3.selectbox("Poder Público Responsável", op_poder, index=idx_opt(op_poder, g("PODER_PUBLICO_TRANSPORTE")), key=f"{form_uid}_poder_pub")
 
             op_percurso = opcoes_com_valor([
-                "", "Zona Rural/Urbana", "Zona Urbana/Rural", "Zona Rural/Rural", "Zona Urbana/Urbana"
+                "", "Não se aplica","Zona Rural/Urbana", "Zona Urbana/Rural", "Zona Rural/Rural", "Zona Urbana/Urbana"
             ], g("PERCURSO_TRANSPORTE"))
             percurso = tr4.selectbox("Percurso / Rota", op_percurso, index=idx_opt(op_percurso, g("PERCURSO_TRANSPORTE")), key=f"{form_uid}_percurso")
 
