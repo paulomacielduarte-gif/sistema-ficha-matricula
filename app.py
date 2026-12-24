@@ -992,7 +992,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
                 hoje_dt = agora_br.date()
                 anos = hoje_dt.year - dt_n.year - ((hoje_dt.month, hoje_dt.day) < (dt_n.month, dt_n.day))
                 if 0 <= anos <= 120:
-                    idade_calc = f"{anos} anos"
+                    idade_calc = str(anos)
                 break
             except ValueError:
                 continue
