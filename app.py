@@ -1011,7 +1011,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
             except ValueError:
                 continue
         if not idade_calc:
-        idade_calc = calcular_idade(data_nasc, agora_br) or g("IDADE")
+            idade_calc = calcular_idade(data_nasc, agora_br) or g("IDADE")
 
 
         st.session_state[f"{form_uid}_idade_disp"] = idade_calc
