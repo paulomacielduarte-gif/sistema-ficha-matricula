@@ -725,10 +725,13 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
 
     def idx_opt(lista, val, padrao=0):
         v = str(val).strip()
+        if v == "" and "" in lista:
+            return None
         for i, item in enumerate(lista):
             if item.upper() == v.upper():
                 return i
-        return padrao
+        return None if "" in lista else padrao
+
 
     def multiselect_com_outro(col_obj, label, opcoes_base, valor_salvo_str, key_prefix):
         itens_salvos = [x.strip() for x in str(valor_salvo_str).split(",") if x.strip()]
