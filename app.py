@@ -1431,7 +1431,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
     if etapa_atual == 6:
         st.subheader("6/6 — Programas Sociais e Socioeducativos")
         ps1, ps2, ps3, ps4 = st.columns(4)
-        bpc = ps1.selectbox("Atendido pelo BPC?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("ATENDIDO_BPC", "Não")), key=f"{form_uid}_bpc")
+        bpc = ps1.selectbox("Atendido pelo BPC (Benefício de Prestação Continuada)?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("ATENDIDO_BPC", "Não")), key=f"{form_uid}_bpc")
         pbf = ps2.selectbox("Bolsa Família (PBF)?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("ATENDIDO_PBF", "Não")), key=f"{form_uid}_pbf")
         saberes_eja = ps3.selectbox("Saberes da Terra / EJA?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("PARTICIPA_SABERES_EJA", "Não")), key=f"{form_uid}_eja")
         peti = ps4.selectbox("Atendido pelo PETI?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("ATENDIDO_PETI", "Não")), key=f"{form_uid}_peti")
