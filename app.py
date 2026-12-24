@@ -1437,7 +1437,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
         peti = ps4.selectbox("Atendido pelo PETI?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("ATENDIDO_PETI", "Não")), key=f"{form_uid}_peti")
 
         ps5, ps6, ps7, ps8 = st.columns(4)
-        ppl = ps5.selectbox("Aluno PPL?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("ALUNO_PPL", "Não")), key=f"{form_uid}_ppl")
+        ppl = ps5.selectbox("Aluno PPL (Pessoa Privada de Liberdade)?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("ALUNO_PPL", "Não")), key=f"{form_uid}_ppl")
         psico = ps6.selectbox("Reeducação Psicomotora?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("REEDUCACAO_PSICOMOTORA", "Não")), key=f"{form_uid}_psico")
         jovem_apr = ps7.selectbox("Jovem Aprendiz?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("PROGRAMA_JOVEM_APRENDIZ", "Não")), key=f"{form_uid}_ja")
         polo_esp = ps8.selectbox("Polo Esportivo?", ["Não", "Sim"], index=idx_opt(["Não", "Sim"], g("PARTICIPA_POLO_ESPORTIVO", "Não")), key=f"{form_uid}_polo")
