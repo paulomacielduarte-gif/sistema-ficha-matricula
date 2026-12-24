@@ -1,4 +1,10 @@
 import streamlit as st
+
+_orig_selectbox = st.selectbox
+def _selectbox_pt(*args, **kwargs):
+    kwargs.setdefault("placeholder", "Selecione...")
+    return _orig_selectbox(*args, **kwargs)
+st.selectbox = _selectbox_pt
 import streamlit.components.v1 as components
 import gspread
 from gspread.utils import rowcol_to_a1
