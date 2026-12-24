@@ -983,7 +983,37 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
             on_change=aplicar_mascara_key,
             args=(f"{form_uid}_data_nasc", formatar_data_br)
         )
+             from datetime import datetime
+        idade_calc = ""
+        dn_limpa = str(data_nasc or g("DATA NASCIMENTO")).strip().split(" ")[0]
+        for fmt in ("%d/%m/%Y", "%Y-%m-%d", "%d-%m-%Y"):
+            try:
+                dt_n = datetime.strptime(dn_limpa, fmt).date()
+                hoje_dt = agora_br.date()
+                anos = hoje_dt.year - dt_n.year - ((hoje_dt.month, hoje_dt.day) < (dt_n.month, dt_n.day))
+                if 0 <= anos <= 120:
+                    idade_calc = f"{anos} anos"
+                break
+            except ValueError:
+                continue
+        if not idade_calc:
+           from datetime import datetime
+        idade_calc = ""
+        dn_limpa = str(data_nasc or g("DATA NASCIMENTO")).strip().split(" ")[0]
+        for fmt in ("%d/%m/%Y", "%Y-%m-%d", "%d-%m-%Y"):
+            try:
+                dt_n = datetime.strptime(dn_limpa, fmt).date()
+                hoje_dt = agora_br.date()
+                anos = hoje_dt.year - dt_n.year - ((hoje_dt.month, hoje_dt.day) < (dt_n.month, dt_n.day))
+                if 0 <= anos <= 120:
+                    idade_calc = f"{anos} anos"
+                break
+            except ValueError:
+                continue
+        if not idade_calc:
         idade_calc = calcular_idade(data_nasc, agora_br) or g("IDADE")
+
+
         st.session_state[f"{form_uid}_idade_disp"] = idade_calc
         i5.text_input("Idade (Automática)", disabled=True, key=f"{form_uid}_idade_disp")
 
@@ -1171,7 +1201,7 @@ def renderizar_formulario_ficha(dados_iniciais, agora_br, hoje_br, df_ref, is_no
         data_cert = get_persist("data_cert", g("DATA_EMISSAO_CERTIDAO"))
             
 
-      # ==========================================
+    # ==========================================
     # ABA 4 (4/6): ENDEREÇO & CONTATOS
     # ==========================================
     if etapa_atual == 4:
